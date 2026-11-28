@@ -11,23 +11,24 @@ import { MOBILE } from "../lib/device";
 export function Hero() {
   const { t } = useTranslation();
   const root = useRef<HTMLElement>(null);
-  // hero: lekkie zatrzymanie (krótkie i bardzo miękkie), bo zaczyna się od pierwszego scrolla
+  // hero: a light, very soft hold, because it starts from the first scroll
   useSectionHold(root, 0.18, 2.8);
 
-  // tekst jest zamontowany od początku (podział na słowa dzieje się w ciemności),
-  // a animacja słów czeka na bramkę "text" (patrz useWordReveal)
+  // the text is mounted from the start (the word split happens in the dark),
+  // and the word animation waits for the "text" gate (see useWordReveal)
   const chromeReady = useIntroGate("chrome");
 
   return (
     <section
       ref={root}
       data-hold
+      // exactly one screen tall: the spacer below absorbs any lack of room
       className={`relative flex flex-col px-6 py-8 md:px-[max(4rem,calc((100vw-120rem)/2))] ${
-        MOBILE ? "min-h-svh justify-start" : "min-h-screen justify-between"
+        MOBILE ? "h-svh justify-start" : "h-screen justify-start"
       }`}
     >
       <header
-        className={`relative z-10 flex items-center justify-between transition-opacity duration-[1400ms] ease-out ${
+        className={`relative z-10 flex shrink-0 items-center justify-between transition-opacity duration-[1400ms] ease-out ${
           chromeReady ? "opacity-100" : "opacity-0"
         }`}
       >
@@ -35,11 +36,17 @@ export function Hero() {
         <LanguageSwitch />
       </header>
 
-      {/* telefon: tekst zaczyna się w stałym miejscu od góry (wcześniej był przyklejony do dołu,
-          więc dłuższy polski tekst wyglądał na wyżej niż angielski) */}
+      {/* Phone: the text starts at a fixed place from the top (so Polish and English start
+          at the same height). That space is a flexible spacer instead of a fixed margin:
+          when a language needs more lines it shrinks, so the text never runs past the
+          bottom of the screen and nothing has to be made smaller. */}
+      {MOBILE && (
+        <div aria-hidden="true" className="min-h-0 shrink basis-[22svh]" />
+      )}
+
       <Fade
         mode="out"
-        className={`relative z-10 max-w-5xl ${MOBILE ? "mt-[22svh]" : "pb-24"}`}
+        className={`relative z-10 max-w-5xl shrink-0 ${MOBILE ? "" : "mt-auto"}`}
       >
         <Reveal
           as="p"
@@ -57,6 +64,12 @@ export function Hero() {
           className="mt-8 max-w-xl text-lg text-white/60"
         />
       </Fade>
+
+      {/* Computer: space under the text (it used to be pb-24 on the block). It is
+          shrinkable, so a longer language takes this space instead of overflowing. */}
+      {!MOBILE && (
+        <div aria-hidden="true" className="min-h-0 shrink basis-24" />
+      )}
       <ScrollHint />
     </section>
   );

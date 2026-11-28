@@ -117,19 +117,20 @@ body::-webkit-scrollbar {
       transparent 1px 7px);
 }
 
-@keyframes marquee {
+/* The belt moves by exactly one set of icons: 100% / number of copies (--copies is set inline) */
+@keyframes tech-marquee {
   to {
-    transform: translate3d(-50%, 0, 0);
+    transform: translate3d(calc(-100% / var(--copies, 2)), 0, 0);
   }
 }
 
-.marquee {
-  animation: marquee 40s linear infinite;
+.tech-marquee {
+  animation: tech-marquee 60s linear infinite;
   will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee {
+  .tech-marquee {
     animation: none;
   }
 }
