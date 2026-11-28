@@ -160,24 +160,13 @@ body::-webkit-scrollbar {
   }
 }
 
-@keyframes amb-b {
-  from {
-    transform: translate3d(3vw, 3vh, 0) scale(1.08);
-  }
-
-  to {
-    transform: translate3d(-5vw, -3vh, 0) scale(1);
-  }
-}
-
 .amb-a {
   animation: amb-a 20s ease-in-out infinite alternate;
   transform-origin: 40% 30%;
 }
 
 .amb-b {
-  animation: amb-b 24s ease-in-out infinite alternate;
-  transform-origin: 60% 50%;
+  /* the blue layer is static: its drift was visible as a sliding blue shell */
 }
 
 .amb-lamp {
