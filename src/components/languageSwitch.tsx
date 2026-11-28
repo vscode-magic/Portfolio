@@ -41,10 +41,10 @@ interface Metrics {
   travel: number;
 }
 
-// Parametry fizyki (częstotliwość kątowa omega dla tłumienia krytycznego)
-const GLIDE_OMEGA = 13.5; // gładki, ok. ~460ms przelot bez odbić
-const LIFT_OMEGA = 22; // szybka, miękka reakcja pod palcem/kursorem
-const HOVER_OMEGA = 14; // płynny zanik reflektora na kapsule
+// Physics parameters (omega angular frequency for critical damping)
+const GLIDE_OMEGA = 13.5; // smooth, ~460ms flight without reflections
+const LIFT_OMEGA = 22; // fast, soft response under the finger/cursor
+const HOVER_OMEGA = 14; // smooth fading of the reflector on the capsule
 const DRAG_THRESHOLD_PX = 4;
 const RUBBER_BAND_LIMIT = 0.14;
 const FLICK_PROJECTION_S = 0.12;
@@ -52,7 +52,7 @@ const SETTLE_POS_EPS = 0.004;
 const SETTLE_VEL_EPS = 0.015;
 const SETTLE_AUX_EPS = 0.003;
 
-// Bazowe warstwy optyczne szkła soczewki (krawędź rysuje osobny wektorowy SVG)
+// Base optical layers of lens glass (edge draws separate vector SVG)
 const LENS_BODY_STYLE: CSSProperties = {
   background: [
     "radial-gradient(125% 110% at 30% 0%, rgb(255 246 232 / 0.34), rgb(255 255 255 / 0.09) 56%, rgb(255 255 255 / 0.03) 100%)",
@@ -60,13 +60,13 @@ const LENS_BODY_STYLE: CSSProperties = {
   ].join(", "),
 };
 
-// Wewnętrzny ruchomy refleks (caustic highlight) ślizgający się po kopule szkła
+// Internal moving reflex (caustic highlight) sliding on the glass dome
 const LENS_SHEEN_STYLE: CSSProperties = {
   background:
     "radial-gradient(62% 90% at 50% 0%, rgb(255 250 240 / 0.5) 0%, rgb(255 255 255 / 0.14) 46%, transparent 78%)",
 };
 
-// Subtelna dyspersja krawędzi (ciepły bursztyn / chłodny lód) widoczna tylko w ruchu
+// Subtle edge dispersion (warm amber /cool ice) visible only in motion
 const LENS_PRISM_STYLE: CSSProperties = {
   boxShadow: [
     "inset 1.5px 0 3px rgb(255 216 164 / 0.48)",
@@ -83,8 +83,8 @@ const reduceMotion = () =>
   typeof window !== "undefined" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Dokładne rozwiązanie analityczne oscylatora tłumionego krytycznie:
-// zero odbić, pełna płynność niezależnie od częstotliwości ekranu (60–240 Hz).
+// Exact analytical solution of the critically damped oscillator:
+// zero reflections, full smoothness regardless of the screen frequency (60-240 Hz).
 function stepCriticallyDamped(
   pos: number,
   vel: number,
@@ -100,7 +100,7 @@ function stepCriticallyDamped(
   return [target + nextX, nextVel];
 }
 
-// Miękki opór na krawędziach podczas przeciągania (krzywa iOS rubber-band)
+// Soft drag on edges when dragging (iOS rubber-band curve)
 function rubberBand(
   value: number,
   min: number,
@@ -118,7 +118,7 @@ function rubberBand(
   return value;
 }
 
-// Precyzyjne dopasowanie wektorowego obrysu SVG do dokładnych pikseli (x/y = 0.5)
+// Precisely fit an SVG vector stroke to exact pixels (x/y = 0.5)
 function syncRimSvg(
   svg: SVGSVGElement | null,
   rect: SVGRectElement | null,
@@ -141,15 +141,15 @@ export function LanguageSwitch() {
   const active: Lang = i18n.resolvedLanguage?.startsWith("pl") ? "pl" : "en";
   const initialPos = active === "en" ? 1 : 0;
 
-  // Unikalne ID gradientów SVG (bezpieczne przy wielu instancjach komponentu)
+  // Unique SVG gradient IDs (safe on multiple component instances)
   const uid = useId();
   const outerRimId = `${uid}-outer-rim`;
   const thumbRimId = `${uid}-thumb-rim`;
 
-  // Stan React aktualizowany wyłącznie dla ARIA (nigdy w trakcie animacji)
+  // React status updated only for ARIA (never during animation)
   const [announced, setAnnounced] = useState<Lang>(active);
 
-  // Referencje do warstw DOM aktualizowanych bezpośrednio z pętli rAF
+  // References to DOM layers updated directly from the rAF loop
   const buttonRef = useRef<HTMLButtonElement>(null);
   const trackRef = useRef<HTMLSpanElement>(null);
   const thumbRef = useRef<HTMLSpanElement>(null);
@@ -207,7 +207,7 @@ export function LanguageSwitch() {
     moved: false,
   });
 
-  // Bezpośrednie naniesienie bieżącego stanu fizyki na warstwy DOM (0 rerenderów)
+  // Directly applying the current state of physics to DOM layers (0 rerenders)
   const renderVisuals = useCallback((settled: boolean) => {
     const p = physRef.current;
     const m = metricsRef.current;
@@ -216,13 +216,13 @@ export function LanguageSwitch() {
     const speed = Math.min(Math.abs(p.vel), 4.5);
     const travel = m.travel;
 
-    // 1. Pozycja i subtelna płynna deformacja soczewki w ruchu
+    // 1. The position and subtle smooth deformation of the lens in motion
     const thumbEl = thumbRef.current;
     if (thumbEl) {
       if (travel > 0) {
         const rawX = p.pos * travel;
         if (settled) {
-          // W spoczynku wyrównujemy do pełnych pikseli dla wektorowej ostrości
+          // At idle we align to full pixels for vector sharpness
           thumbEl.style.transform = `translate3d(${Math.round(rawX)}px, 0, 0)`;
         } else {
           const stretch = speed * 0.011;
@@ -237,7 +237,7 @@ export function LanguageSwitch() {
       }
     }
 
-    // 2. Dynamiczny cień pod soczewką (pogłębia się lekko przy uniesieniu)
+    // 2. Dynamic shadow under the lens (deepens slightly when lifted)
     const shadowEl = shadowRef.current;
     if (shadowEl) {
       const lift = p.lift;
@@ -247,7 +247,7 @@ export function LanguageSwitch() {
       shadowEl.style.boxShadow = `0 ${yOff.toFixed(1)}px ${blur.toFixed(1)}px -6px rgb(2 4 12 / ${alpha.toFixed(3)}), 0 2px 5px -1px rgb(2 4 12 / 0.34)`;
     }
 
-    // 3. Ruchomy refleks (caustic) wędrujący po powierzchni soczewki
+    // 3. Moving reflex (caustic) traveling on the surface of the lens
     const sheenEl = sheenRef.current;
     if (sheenEl) {
       const pointerBias = (p.hx - 0.5) * 18 * p.hover;
@@ -259,7 +259,7 @@ export function LanguageSwitch() {
       sheenEl.style.opacity = String(clamp(sheenOpacity, 0, 1));
     }
 
-    // 4. Pryzmatyczna krawędź dyspersji widoczna wyłącznie w locie / dotyku
+    // 4. Prismatic dispersion edge visible only in flight/touch
     const prismEl = prismRef.current;
     if (prismEl) {
       const prismOpacity = clamp(speed * 0.22 + p.lift * 0.42, 0, 0.78);
@@ -267,7 +267,7 @@ export function LanguageSwitch() {
         prismOpacity < 0.005 ? "0" : prismOpacity.toFixed(3);
     }
 
-    // 5. Reflektor na kapsule podążający za kursorem
+    // 5. The reflector on the capsule follows the cursor
     const spotEl = spotlightRef.current;
     if (spotEl) {
       if (p.hover < 0.005) {
@@ -280,7 +280,7 @@ export function LanguageSwitch() {
       }
     }
 
-    // 6. Ciągłe rozświetlanie etykiet PL / EN zsynchronizowane z soczewką
+    // 6. Continuous illumination of PL/EN labels synchronized with the lens
     const plEl = plLabelRef.current;
     const enEl = enLabelRef.current;
     if (plEl && enEl) {
@@ -330,7 +330,7 @@ export function LanguageSwitch() {
     }
   }, [i18n]);
 
-  // Główna pętla fizyki — automatycznie zasypia, gdy wszystko się ustabilizuje
+  // Main Physics Loop -Automatically goes to sleep when everything stabilizes
   const ensureRunning = useCallback(() => {
     if (rafRef.current !== null) return;
     lastFrameRef.current = performance.now();
@@ -368,7 +368,7 @@ export function LanguageSwitch() {
         dt,
       );
 
-      // Płynne podążanie współrzędnych reflektora za kursorem
+      // Smooth following of the reflector's coordinates after the cursor
       const follow = 1 - Math.exp(-16 * dt);
       p.hx += (p.hxTarget - p.hx) * follow;
       p.hy += (p.hyTarget - p.hy) * follow;
@@ -413,7 +413,7 @@ export function LanguageSwitch() {
     rafRef.current = window.requestAnimationFrame(frame);
   }, [commitPendingLanguage, renderVisuals]);
 
-  // Rozpoczęcie płynnego lotu do wskazanego języka
+  // Start a smooth flight to the selected language
   const transitionTo = useCallback(
     (next: Lang, initialVelocity?: number) => {
       const p = physRef.current;
@@ -450,7 +450,7 @@ export function LanguageSwitch() {
     [commitPendingLanguage, ensureRunning, renderVisuals],
   );
 
-  // Pomiar geometrii oraz wyrównanie wektorowych obrysów SVG przed malowaniem
+  // Geometry measurement and alignment of vector SVG strokes before painting
   useLayoutEffect(() => {
     const buttonEl = buttonRef.current;
     const trackEl = trackRef.current;
@@ -476,7 +476,7 @@ export function LanguageSwitch() {
     return () => ro.disconnect();
   }, [renderVisuals]);
 
-  // Synchronizacja, gdy język zmieni się z zewnątrz (np. inny komponent)
+  // Synchronization when the language changes externally (e.g. another component)
   useEffect(() => {
     activeRef.current = active;
     if (pendingLangRef.current !== null || dragRef.current.active) return;
@@ -496,7 +496,7 @@ export function LanguageSwitch() {
     }
   }, [active, ensureRunning, renderVisuals]);
 
-  // Sprzątanie zasobów przy odmontowaniu
+  // Resource cleanup on unmount
   useEffect(() => {
     return () => {
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
@@ -602,7 +602,7 @@ export function LanguageSwitch() {
       return;
     }
 
-    // Zapobiegamy podwójnemu wywołaniu przez natywny onClick po pointerUp
+    // We prevent native onClick from being called twice after pointerUp
     suppressClickRef.current = true;
     if (suppressTimerRef.current !== null) {
       window.clearTimeout(suppressTimerRef.current);
@@ -629,7 +629,7 @@ export function LanguageSwitch() {
     ensureRunning();
   };
 
-  // Obsługa kliknięcia z klawiatury (Enter / Space) lub wywołania programowego
+  // Supports keyboard click (Enter/Space) or program call
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     if (suppressClickRef.current) {
       suppressClickRef.current = false;
@@ -670,14 +670,14 @@ export function LanguageSwitch() {
       onPointerLeave={onPointerLeave}
       className="glass relative grid cursor-pointer touch-none select-none grid-cols-2 rounded-full p-1 text-sm font-medium tracking-[0.06em] antialiased outline-none focus-visible:ring-2 focus-visible:ring-white/40"
     >
-      {/* Reflektor na kapsule podążający za kursorem */}
+      {/* The reflector on the capsule follows the cursor */}
       <span
         ref={spotlightRef}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 rounded-full opacity-0"
       />
 
-      {/* Wektorowa, idealnie gładka krawędź zewnętrznej kapsuły */}
+      {/* Vector, perfectly smooth edge of the outer capsule */}
       <svg
         ref={outerSvgRef}
         aria-hidden="true"
@@ -698,7 +698,7 @@ export function LanguageSwitch() {
         />
       </svg>
 
-      {/* Tor przesuwu soczewki (wewnątrz paddingu p-1) */}
+      {/* Lens travel path (inside padding p-1) */}
       <span
         ref={trackRef}
         aria-hidden="true"
@@ -714,7 +714,7 @@ export function LanguageSwitch() {
           }}
           className="pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded-full"
         >
-          {/* Warstwa 1: dynamiczny cień wysokości */}
+          {/* Layer 1: dynamic height shadow */}
           <span
             ref={shadowRef}
             className="absolute inset-0 rounded-full"
@@ -724,7 +724,7 @@ export function LanguageSwitch() {
             }}
           />
 
-          {/* Warstwa 2: objętość szkła + ruchomy refleks + dyspersja krawędzi */}
+          {/* Layer 2: glass volume + moving reflex + edge dispersion */}
           <span
             style={LENS_BODY_STYLE}
             className="absolute inset-0 overflow-hidden rounded-full"
@@ -741,7 +741,7 @@ export function LanguageSwitch() {
             />
           </span>
 
-          {/* Warstwa 3: kryształowa obwódka wektorowa SVG (zero ząbkowania) */}
+          {/* Layer 3: SVG vector crystal border (zero serration) */}
           <svg
             ref={thumbSvgRef}
             className="absolute inset-0 size-full overflow-visible"

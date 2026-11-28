@@ -12,10 +12,10 @@ type Props = {
   cursor?: boolean;
 };
 
-// Płynne pojawianie i znikanie sterowane scrollem. Działa w obie strony:
-// przewijanie w górę odwraca animację dokładnie tak samo płynnie.
-// Gdy element jest prawie niewidoczny, nie reaguje na kursor (pointer-events: none),
-// żeby ukryta sekcja nie przechwytywała hovera spod innej sekcji.
+// Smooth appearance and disappearance controlled by scroll. It works both ways:
+// scrolling up reverses the animation exactly as smoothly.
+// When an element is almost invisible, it does not respond to the cursor (pointer-events: none),
+// so that a hidden section doesn't catch a hover from under another section.
 export function Fade({
   children,
   className,
@@ -30,8 +30,8 @@ export function Fade({
       const el = ref.current;
       if (!el) return;
 
-      // sekcje z zatrzymaniem (data-hold) po zwolnieniu są przesunięte w dół o dystans
-      // zatrzymania (ustawia go useSectionHold), więc wyjście musi zacząć się o tyle później
+      // data-hold sections are moved down by a distance after being released
+      // stop (set by useSectionHold), so the output must start that much later
       const held = el.closest<HTMLElement>("[data-hold]");
       const exitAt = (viewportShare: number, fallback: string) => () =>
         held
@@ -41,7 +41,7 @@ export function Fade({
             (Number(held.dataset.holdPx) || 0)
           : fallback;
 
-      // przed wejściem i po wyjściu element jest niewidoczny, więc wyłączamy mu kursor
+      // before entering and after leaving, the element is invisible, so we turn off its cursor
       let hiddenIn = mode !== "out";
       let hiddenOut = false;
       const sync = () => {
@@ -73,7 +73,7 @@ export function Fade({
             ease: "none",
             scrollTrigger: {
               trigger: el,
-              // telefon: wejście zaczyna się i kończy wyżej, a wygładzanie jest krótsze
+              // phone: input starts and ends higher and smoothing is shorter
               start: MOBILE ? "top 108%" : "top 96%",
               end: MOBILE ? "top 84%" : "top 66%",
               scrub: MOBILE ? 0.3 : 0.6,

@@ -12,12 +12,7 @@ html {
   background: var(--color-ink);
   color: #eef0f6;
   scrollbar-width: none;
-  /* płynna skala interfejsu: 16px przy 1080 px wysokości, rośnie na dużych ekranach
-     (1440p, 4K, ultra-wide), a na małych i telefonach zostaje 16px */
   font-size: clamp(16px, 1.4815vmin, 28px);
-  /* bez przesuwania strony na boki (na telefonie dało się ją przeciągnąć w poziomie);
-     clip nie tworzy kontenera przewijania, więc nie psuje sticky ani scrolla.
-     Pierwsza linia to zapas dla starych przeglądarek bez clip. */
   overflow-x: hidden;
   overflow-x: clip;
   overscroll-behavior-x: none;
@@ -27,7 +22,6 @@ body {
   font-family: var(--font-sans);
   overflow-x: hidden;
   overflow-x: clip;
-  /* przewijanie tylko w pionie (poziomo przewijają się tylko elementy z własnym scrollem) */
   touch-action: pan-y pinch-zoom;
   scrollbar-width: none;
 }
@@ -36,7 +30,6 @@ body::-webkit-scrollbar {
   display: none;
 }
 
-/* zaznaczenie i fokus z klawiatury (wcześniej siedziały tylko w noscript w index.html) */
 ::selection {
   background: rgb(232 185 124 / 0.35);
   color: #fff;
@@ -47,8 +40,6 @@ body::-webkit-scrollbar {
   outline-offset: 3px;
 }
 
-/* szkło w stylu Apple: wielowarstwowa tafla, światło padające z lewego górnego rogu,
-   jasna krawędź i plamka światła podążająca za kursorem (--mx/--my ustawia useGlassLight) */
 @utility glass {
   --mx: -999px;
   --my: -999px;
@@ -71,9 +62,6 @@ body::-webkit-scrollbar {
     0 30px 80px -34px rgb(2 4 12 / 0.75),
     0 0 80px -30px color-mix(in srgb, var(--color-accent) 40%, transparent);
 
-  /* telefon: backdrop-filter (blur 34 px + saturate) nad ruchomym tłem i scrollem to jeden z
-     najdroższych efektów, więc szkło jest tam zwykłą, półprzezroczystą taflą bez rozmycia
-     tego, co pod spodem; krawędzie i światło z lewego górnego rogu zostają */
   html[data-mobile] & {
     background:
       linear-gradient(145deg,
@@ -89,7 +77,6 @@ body::-webkit-scrollbar {
   }
 }
 
-/* ta sama tafla, ale gęstsza: dla okienek, tooltipów i list rozwijanych (czytelność nad treścią) */
 @utility glass-solid {
   --mx: -999px;
   --my: -999px;
@@ -105,7 +92,6 @@ body::-webkit-scrollbar {
     inset -1px -1px 0 rgb(255 255 255 / 0.04),
     0 30px 80px -24px rgb(2 4 12 / 0.85);
 
-  /* telefon: gęsta tafla bez rozmycia tła (patrz .glass) */
   html[data-mobile] & {
     background: linear-gradient(145deg, rgb(32 38 58 / 0.96), rgb(14 18 30 / 0.97));
     backdrop-filter: none;
@@ -116,7 +102,6 @@ body::-webkit-scrollbar {
   }
 }
 
-/* własny kursor tylko na urządzeniach z myszą */
 @media (pointer: fine) {
 
   *,
@@ -126,16 +111,12 @@ body::-webkit-scrollbar {
   }
 }
 
-/* kreskowane separatory jak w dashboardzie CodeTime */
 @utility hatch {
   background-image: repeating-linear-gradient(135deg,
       rgb(255 255 255 / 0.08) 0 1px,
       transparent 1px 7px);
 }
 
-/* pasy ikon w sekcji technologii na telefonie (zamiast wiru 3D): sam transform, więc
-   animacja chodzi na kompozytorze i nie obciąża głównego wątku; margines zamiast gap,
-   dzięki czemu przesunięcie o -50% zapętla się bez skoku */
 @keyframes marquee {
   to {
     transform: translate3d(-50%, 0, 0);
@@ -153,10 +134,10 @@ body::-webkit-scrollbar {
   }
 }
 
-/* ---------- tło na telefon (components/ambientMobile.tsx) ----------
-   Wszystko to sam transform i opacity, więc animacje chodzą na kompozytorze GPU i nie
-   zależą od głównego wątku. Wysokość 100lvh (stała, niezależna od paska adresu) sprawia,
-   że tło nie skacze i nie skaluje się przy przewijaniu. */
+/* ----------phone background (components/ambientMobile.tsx) ----------
+   It's all just transform and opacity, so the animations run on the GPU composer and not
+   depend on the main plot. The level of 100 lvh (fixed, independent of the address bar) makes
+   że the background does not jump or scale when scrolling. */
 .amb-root {
   height: 100vh;
   height: 100lvh;
@@ -254,8 +235,6 @@ body::-webkit-scrollbar {
   }
 }
 
-/* cząstki: kołysanie na boki (zewnętrzny element) i płynięcie w górę o dokładnie jeden kafel
-   (wewnętrzny element: dwa kafle jeden pod drugim, -50% = wysokość jednego), bez szwu */
 .amb-sway {
   position: absolute;
   inset: 0;

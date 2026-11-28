@@ -16,7 +16,7 @@ const step = (s: Spring, target: number, k: number, c: number, dt: number) => {
   s.x += s.v * dt;
 };
 
-// Animacja wejścia elementów popupu: blok opisu i tagi mają identyczny ruch
+// Input animation of popup elements: description block and tags have identical movement
 const POP = { opacity: 0, y: 6, scale: 0.92 };
 
 function playIn(cur: HTMLElement, delay = 0.05) {
@@ -86,8 +86,8 @@ export function Dock({ icons, images }: Props) {
     if (l.active === i) return;
     if (l.active === null && i !== null) l.snap = true;
 
-    // przejście między ikonami przy otwartym popupie: zapamiętujemy kierunek
-    // i obecną wysokość karty, a poprzednią treść zostawiamy na czas wygaszania
+    // transition between icons when the popup is open: we remember the direction
+    // and the current height of the card, and we leave the previous content for the time of extinction
     if (l.active !== null && i !== null && i !== l.last) {
       l.dir = i > l.last ? 1 : -1;
       l.fromH = sizer.current?.offsetHeight ?? 0;
@@ -118,7 +118,7 @@ export function Dock({ icons, images }: Props) {
     return best;
   };
 
-  // wejście i wyjście popupu (przy wejściu treść animuje się warstwami)
+  // popup input and output (at the input the content is animated in layers)
   const open = active !== null;
   useEffect(() => {
     gsap.to(
@@ -144,8 +144,8 @@ export function Dock({ icons, images }: Props) {
     if (open && bodyCur.current) playIn(bodyCur.current, 0.06);
   }, [open]);
 
-  // płynna zamiana treści: wysokość karty, kierunkowy slajd i animacja tekstu
-  // (useLayoutEffect, żeby nowy tekst nie mignął w pełnej widoczności przed animacją)
+  // smooth content replacement: card height, directional slide and text animation
+  // (useLayoutEffect so that the new text doesn't flash in full visibility before animation)
   useLayoutEffect(() => {
     const l = live.current;
     if (!l.swap) return;
@@ -156,7 +156,7 @@ export function Dock({ icons, images }: Props) {
     const old = bodyPrev.current;
     if (!card || !cur) return;
 
-    // wysokość: od tej, którą karta miała w chwili zamiany, do naturalnej nowej
+    // height: from the one the card had at the time of exchange to the natural new one
     gsap.killTweensOf(card);
     card.style.height = "auto";
     const to = card.offsetHeight;
@@ -173,7 +173,7 @@ export function Dock({ icons, images }: Props) {
       },
     );
 
-    // nowa treść wjeżdża z kierunku ruchu kursora, a jej tekst animuje się warstwami
+    // new content enters from the direction of cursor movement, and its text animates in layers
     gsap.killTweensOf(cur);
     gsap.fromTo(
       cur,
@@ -182,7 +182,7 @@ export function Dock({ icons, images }: Props) {
     );
     playIn(cur);
 
-    // stara treść odjeżdża w przeciwną stronę i gaśnie
+    // the old content goes in the opposite direction and fades away
     if (old) {
       gsap.killTweensOf(old);
       gsap.fromTo(
@@ -199,7 +199,7 @@ export function Dock({ icons, images }: Props) {
     }
   }, [shown]);
 
-  // sprężyny: powiększanie ikon, poszerzanie paska, poświata, pozycja popupu
+  // springs: icon enlargement, bar expansion, glow, popup position
   useEffect(() => {
     const rootEl = root.current!;
     const items = Array.from(
@@ -230,7 +230,7 @@ export function Dock({ icons, images }: Props) {
       padX = parseFloat(getComputedStyle(rootEl).paddingLeft);
       if (glow.current) glow.current.style.height = `${base[0].w * 1.1}px`;
       if (bar.current) {
-        // wysokość paska jest stała, zmienia się tylko szerokość
+        // the height of the bar is constant, only the width changes
         bar.current.style.width = `${rootEl.clientWidth}px`;
         bar.current.style.height = `${rootEl.clientHeight}px`;
       }
@@ -251,14 +251,14 @@ export function Dock({ icons, images }: Props) {
     const tick = (_t: number, ms: number) => {
       const dt = Math.min(ms, 33) / 1000;
 
-      // gdy dock nie jest aktywny (wir jeszcze trwa), czyścimy stan hovera
+      // when the dock is not active (the vortex is still in progress), we clear the hover state
       if (rootEl.style.pointerEvents !== "auto") {
         l.pointerX = null;
         if (l.active !== null) select(null);
       }
       const px = l.pointerX;
 
-      // 1. powiększanie ikon na sprężynach + przesunięcie sąsiadów
+      // 1. enlarging icons on springs + moving neighbors
       const w: number[] = [];
       let total = 0;
       for (let i = 0; i < n; i++) {
@@ -286,10 +286,10 @@ export function Dock({ icons, images }: Props) {
       l.centers = centers;
       l.widths = w;
 
-      // pasek tylko się poszerza razem z ikonami
+      // the bar only expands with the icons
       if (bar.current) bar.current.style.width = `${total + padX * 2}px`;
 
-      // 2. miękka poświata pod ikoną ślizga się między ikonami
+      // 2. A soft glow under the icon glides between icons
       const hov = nearest();
       if (hov !== null) {
         const tw = w[hov] * 2.4;
@@ -310,7 +310,7 @@ export function Dock({ icons, images }: Props) {
         glow.current.style.transform = `translate3d(${glowX.x - glowW.x / 2}px,0,0)`;
       }
 
-      // 3. popup ślizga się nad ikonami miękką sprężyną
+      // 3. The popup glides over the icons with a soft spring
       const idx = l.active ?? l.last;
       const cx = centers[idx] ?? 0;
       if (l.snap) {
@@ -332,7 +332,7 @@ export function Dock({ icons, images }: Props) {
       }
     };
 
-    // tap poza dockiem zamyka popup (urządzenia dotykowe)
+    // tap outside the dock closes the popup (touch devices)
     const onDown = (e: PointerEvent) => {
       if (!rootEl.contains(e.target as Node)) {
         l.pointerX = null;
@@ -350,7 +350,7 @@ export function Dock({ icons, images }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // treść popupu: pasek tytułu, panel z opisem (słowa jako osobne elementy), tagi
+  // popup content: title bar, description panel (words as separate elements), tags
   const body = (i: number) => {
     const id = icons[i];
     const tags =
@@ -423,7 +423,7 @@ export function Dock({ icons, images }: Props) {
         }
       }}
     >
-      {/* poświata pod paskiem, zapala się przy lądowaniu ikon */}
+      {/* glow under the bar, lights up when icons land */}
       <div
         className="pointer-events-none absolute -inset-x-5 -bottom-3 h-12 rounded-full blur-xl"
         style={{
@@ -433,14 +433,14 @@ export function Dock({ icons, images }: Props) {
         }}
       />
 
-      {/* szklany pasek: stała wysokość, szerokość ustawia sprężyna w tick() */}
+      {/* glass strip: fixed height, width set by spring in tick() */}
       <div
         ref={bar}
         className="glass pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 rounded-[22px]"
         style={{ opacity: "var(--bar, 0)" }}
       />
 
-      {/* miękka poświata pod hoverowaną ikoną */}
+      {/* soft glow under the hovering icon */}
       <div
         ref={glow}
         className="pointer-events-none absolute bottom-[2px] left-0 opacity-0"
@@ -450,7 +450,7 @@ export function Dock({ icons, images }: Props) {
         }}
       />
 
-      {/* podpowiedź (znika, gdy popup jest otwarty) */}
+      {/* tooltip (disappears when popup is open) */}
       <p
         className="pointer-events-none absolute inset-x-0 bottom-[calc(100%+12px)] text-center text-[11px] uppercase tracking-[0.25em] text-white/35"
         style={{ opacity: "var(--bar, 0)" }}
@@ -495,7 +495,7 @@ export function Dock({ icons, images }: Props) {
         </button>
       ))}
 
-      {/* popup w stylu podglądu okna z paska zadań Windows 11 */}
+      {/* window preview style popup from Windows 11 taskbar */}
       <div
         ref={popPos}
         className="pointer-events-none absolute bottom-[calc(100%+16px)] left-0 w-88 max-w-[calc(100vw-2rem)]"
@@ -511,7 +511,7 @@ export function Dock({ icons, images }: Props) {
                 "linear-gradient(135deg, rgba(255,255,255,0.10), rgba(255,255,255,0) 42%)",
             }}
           />
-          {/* sizer: tu animuje się wysokość karty między różnymi opisami */}
+          {/* sizer: this is where you animate the height of the card between different descriptions */}
           <div ref={sizer} className="relative overflow-hidden">
             {prev !== null && prev !== shown && (
               <div ref={bodyPrev} className="absolute inset-x-0 top-0">

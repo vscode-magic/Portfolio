@@ -1,35 +1,35 @@
 export const VORTEX = {
-  // kamera
+  // Camera
   fov: 38,
-  cameraZ: 9.5, // bliżej = mocniejsza perspektywa
-  parallax: 0.45, // jak mocno kamera podąża za myszą
+  cameraZ: 9.5, // closer = stronger perspective
+  parallax: 0.45, // how closely the camera follows the mouse
 
-  // helisa (jednostki sceny)
-  tile: 1.15, // bazowy rozmiar kafelka
-  depthScale: [0.85, 1.15] as [number, number], // mnożnik rozmiaru: tył, przód
-  radius: 3.8, // promień helisy
-  rise: 0.36, // pionowy odstęp między ikonami
-  angleStep: 51.43, // kąt między kolejnymi ikonami (stopnie), ujemny = odwrotny kierunek
-  tiltX: 0.12, // pochylenie osi do widza (radiany)
-  tiltZ: 0.16, // pochylenie osi w bok (radiany)
-  backOpacity: 0.28, // przezroczystość ikon na samym tyle
-  travelMargin: 2.2, // im większe, tym krótszy przelot w pionie
+  // helix (scene units)
+  tile: 1.15, // base tile size
+  depthScale: [0.85, 1.15] as [number, number], // size multiplier: back, front
+  radius: 3.8, // helix radius
+  rise: 0.36, // vertical space between icons
+  angleStep: 51.43, // angle between successive icons (degrees), negative = reverse direction
+  tiltX: 0.12, // inclination of the axis towards the viewer (radians)
+  tiltZ: 0.16, // axis tilt to the side (radians)
+  backOpacity: 0.28, // transparency of icons on the very back
+  travelMargin: 2.2, // the larger they are, the shorter the vertical flight
 
-  // ruch
-  turns: 1.6, // ile pełnych obrotów w trakcie sekcji
-  idle: 0.06, // powolny obrót "na luzie" (rad/s)
-  bloomIn: 0.16, // część sekcji, w której wir rozkwita
-  bloomMin: 0.35, // promień na starcie jako ułamek docelowego
+  // Movement
+  turns: 1.6, // how many full revolutions during the section
+  idle: 0.06, // slow rotation "idle" (rad/s)
+  bloomIn: 0.16, // part of the section where the vortex blooms
+  bloomMin: 0.35, // radius at start as a fraction of target
 
-  // scroll
-  screens: 4, // długość przypięcia w ekranach (z mnożnikiem 1.8 z iconVortex: ok. 7,2)
-  maxSpeed: 0.26, // MAKSYMALNA prędkość animacji (postęp 0-1 na sekundę)
-  follow: 6, // jak szybko animacja goni scroll (większe = żywiej)
-  wheel: 1.15, // mnożnik kółka myszy w czasie wiru (poza nim 0.9, patrz useSmoothScroll)
+  // Scroll
+  screens: 4, // pinning length in screens (with 1.8 multiplier with iconVortex: approx. 7.2)
+  maxSpeed: 0.26, // MAXIMUM animation speed (0-1 progress per second)
+  follow: 6, // how fast the animation chases the scroll (bigger = livelier)
+  wheel: 1.15, // mouse wheel multiplier during swirl (outside it 0.9, see useSmoothScroll)
 };
 
 export const DOCK = {
-  // znormalizowane nazwy plików, w kolejności od lewej do prawej
+  // standardized filenames, in order from left to right
   icons: [
     "vscode",
     "pycharm",
@@ -40,34 +40,34 @@ export const DOCK = {
     "react",
     "typescript",
   ],
-  start: 0.6, // postęp sekcji, w którym zaczyna się lot do docka
-  end: 0.86, // postęp, w którym ikony są już w docku
-  stagger: 0.045, // opóźnienie między kolejnymi ikonami (od środka na boki)
+  start: 0.6, // section progression where the flight to the dock begins
+  end: 0.86, // progress where the icons are already in the dock
+  stagger: 0.045, // delay between successive icons (from center to side)
 
   // lot ikon
-  lift: 1.3, // wybicie łuku w górę (jednostki sceny)
-  arc: 3.2, // wybicie łuku w stronę widza
-  swing: 0.9, // boczne wychylenie łuku (naprzemiennie)
-  spin: 0.9, // obrót ikony w locie (rad), wygasa do zera przy lądowaniu
-  pop: 0.2, // "wskoczenie" rozmiaru tuż przed lądowaniem
-  glow: 0.6, // jasność poświaty wokół ikony w locie
-  dolly: 0.8, // jak mocno kamera najeżdża w trakcie lotu
-  scatter: 0.4, // jak daleko rozpraszają się pozostałe ikony
+  lift: 1.3, // arc upwards (scene units)
+  arc: 3.2, // throwing an arc towards the viewer
+  swing: 0.9, // lateral deflection of the arc (alternately)
+  spin: 0.9, // icon rotation in flight (rad), fades to zero on landing
+  pop: 0.2, // "jump in" size just before landing
+  glow: 0.6, // glow brightness around the icon in flight
+  dolly: 0.8, // how hard the camera zooms in during flight
+  scatter: 0.4, // how far the remaining icons scatter
 
-  // dock
-  size: "clamp(30px,3.3vw,42px)", // rozmiar ikony w spoczynku
-  gap: "clamp(8px,1.1vw,16px)", // odstęp między ikonami
-  pad: "clamp(10px,1.2vw,18px)", // wewnętrzny margines paska po bokach
-  magnify: 0.45, // powiększenie pod kursorem (0.45 = 1.45x); pasek jest liczony na max 1.5x
-  sigma: 52, // zasięg powiększenia (px), dopasowany do rozstawu ikon
-  stiffness: 260, // sztywność sprężyny ikon
-  damping: 22, // tłumienie sprężyny ikon
+  // Dock
+  size: "clamp(30px,3.3vw,42px)", // icon size at rest
+  gap: "clamp(8px,1.1vw,16px)", // space between icons
+  pad: "clamp(10px,1.2vw,18px)", // inner margin of the strip on the sides
+  magnify: 0.45, // zoom under cursor (0.45 = 1.45x); the bar is counted at a maximum of 1.5x
+  sigma: 52, // magnification range (px), adjusted to the icon spacing
+  stiffness: 260, // spring stiffness icons
+  damping: 22, // spring damping icons
 };
 
-// Kolejność ikon na helisie (nazwy plików znormalizowane:
-// małe litery, bez spacji, kropek i myślników, np. "Tailwind CSS.png" -> "tailwindcss").
-// Ikony z docka stoją pośrodku, żeby w chwili lotu były widoczne.
-// Brakujące pliki są pomijane, a nieuwzględnione trafiają na koniec.
+// Order of icons on the helix (standardized filenames:
+// lowercase letters, without spaces, dots or dashes, e.g. "Tailwind CSS.png" -> "tailwindcss").
+// The icons from the dock are placed in the center so that they are visible during flight.
+// Missing files are skipped and those not included go to the end.
 export const ORDER = [
   "html5",
   "css3",
@@ -109,5 +109,5 @@ export const smoothstep = (edge0: number, edge1: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-// jeszcze łagodniejsze końce niż smoothstep (idealne do "maślanego" lotu)
+// even softer ends than smoothstep (perfect for a "buttery" flight)
 export const smootherstep = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);

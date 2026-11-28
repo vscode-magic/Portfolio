@@ -5,18 +5,18 @@ import { MOTION } from "./motion";
 import { onOpen } from "./intro";
 import { MOBILE, blur } from "./device";
 
-// Rejestr aktywnych tekstów, żeby animację słów dało się odtworzyć ponownie bez
-// scrollowania (np. po powrocie na górę, patrz returnToTop.ts).
+// A register of active texts so that the animation of words can be played again without
+// scrolling (e.g. after returning to the top, see returnToTop.ts).
 type Replay = { el: HTMLElement; hide: () => void; play: () => void };
 const replays = new Set<Replay>();
 
-// Linia, powyżej której tekst jest już "wchodzący": to samo co MOTION.revealStart
-// ("top 60%"), czyli górna krawędź na 60% wysokości ekranu.
+// Line above which text is already "in": same as MOTION.revealStart
+// ("top 60%"), i.e. the top edge at 60% of the screen height.
 const REVEAL_LINE = MOBILE ? 0.96 : 0.6;
 
-// Chowa teraz widoczne teksty (słowa wracają do stanu początkowego) i zwraca funkcję,
-// która odtwarza dla nich dokładnie tę samą animację co przy normalnym wejściu.
-// Wołać, gdy treść jest zasłonięta; funkcję odtwarzającą wołać, gdy tło jest gotowe.
+// It now hides visible texts (the words return to their initial state) and returns the function,
+// which plays exactly the same animation for them as during normal input.
+// Call out when content is obscured; call the playback function when the background is ready.
 export function prepareWordReplay(): () => void {
   const targets = [...replays].filter((r) => {
     const box = r.el.getBoundingClientRect();
@@ -32,7 +32,7 @@ export function useWordReveal(ref: RefObject<HTMLElement | null>) {
       const el = ref.current;
       if (!el) return;
 
-      // aktualna animacja słów (przy autoSplit jest tworzona od nowa po każdym podziale)
+      // current animation of words (with autoSplit it is created anew after each division)
       let current: gsap.core.Tween | null = null;
       let offGate = () => {};
       const replay: Replay = {
@@ -54,9 +54,9 @@ export function useWordReveal(ref: RefObject<HTMLElement | null>) {
           const tween = gsap.from(self.words, {
             yPercent: 28,
             opacity: 0,
-            ...blur(10), // słowa wyostrzają się jak w przeostrzeniu ostrości (na mobile bez rozmycia)
-            duration: MOBILE ? 0.75 : 1.5, // telefon: krócej, bo scroll palcem jest szybki
-            ease: "power3.out", // spokojnie, bez odbicia
+            ...blur(10), // words sharpen as in sharpen sharpness (on mobile without blur)
+            duration: MOBILE ? 0.75 : 1.5, // phone: shorter, because finger scrolling is fast
+            ease: "power3.out", // calmly, without reflection
             stagger: {
               amount: MOBILE
                 ? Math.min(0.45, self.words.length * 0.04)
@@ -67,8 +67,8 @@ export function useWordReveal(ref: RefObject<HTMLElement | null>) {
 
           current = tween;
 
-          // animacja słów czeka na bramkę "text": podczas intro otwiera się ona,
-          // gdy światło dojeżdża do nagłówka, poza intro jest już otwarta
+          // word animation waits for the "text" gate: during the intro it opens,
+          // when the light reaches the header, the intro intro is already open
           ScrollTrigger.create({
             trigger: el,
             start: MOTION.revealStart,
@@ -82,7 +82,7 @@ export function useWordReveal(ref: RefObject<HTMLElement | null>) {
             start: MOTION.resetStart,
             onLeaveBack: () => {
               offGate();
-              tween.pause(0); // wraca do stanu początkowego
+              tween.pause(0); // returns to its initial state
             },
           });
 

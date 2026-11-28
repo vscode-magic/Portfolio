@@ -21,7 +21,7 @@ export function SiteFooter() {
     return () => window.clearInterval(id);
   }, []);
 
-  // animacja tła zamiast zwykłego scrolla (patrz lib/returnToTop.ts)
+  // background animation instead of regular scroll (see lib/returnToTop.ts)
   const toTop = () => returnToTop();
 
   return (

@@ -8,15 +8,15 @@ type Props = {
   className?: string;
 };
 
-// Liczba, która doliczana jest płynnie po wejściu w widok (i wraca do 0 po wyjściu
-// poza dolną krawędź), oraz płynnie zmienia się przy każdej aktualizacji danych.
+// A number that is added smoothly after entering the view (and returns to 0 after exiting
+// beyond the bottom edge), and changes smoothly with each data update.
 export function CountUp({ value, format, className }: Props) {
   const ref = useRef<HTMLSpanElement>(null);
   const shown = useRef({ v: 0 });
   const formatRef = useRef(format);
   const [inView, setInView] = useState(false);
 
-  // aktualny format (np. po zmianie języka) bez restartu animacji
+  // current format (e.g. after changing the language) without restarting the animation
   useLayoutEffect(() => {
     formatRef.current = format;
     if (ref.current)

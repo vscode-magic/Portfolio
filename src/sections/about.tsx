@@ -7,7 +7,7 @@ import { useSectionHold } from "../lib/useSectionHold";
 export function About() {
   const { t } = useTranslation();
   const root = useRef<HTMLElement>(null);
-  // about: delikatniejsze niż pozostałe sekcje
+  // about: more delicate than the other sections
   useSectionHold(root, 0.25, 2.4);
   const facts = t("about.facts", { returnObjects: true }) as string[];
 

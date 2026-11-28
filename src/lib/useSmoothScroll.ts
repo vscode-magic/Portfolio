@@ -7,17 +7,17 @@ export const smoothScroll: { lenis: Lenis | null } = { lenis: null };
 
 export function useSmoothScroll() {
   useEffect(() => {
-    // mniejszy lerp = płynniej i z większym opóźnieniem
+    // smaller lerp = smoother and with greater delay
     const lenis = new Lenis({ lerp: 0.065, wheelMultiplier: 0.9 });
     lenis.on("scroll", ScrollTrigger.update);
     smoothScroll.lenis = lenis;
 
-    // na czas intro scroll jest zablokowany, strona startuje od góry
+    // during the intro scroll is blocked, the page starts from the top
     if (INTRO_PLAYS) {
       window.history.scrollRestoration = "manual";
       window.scrollTo(0, 0);
       lenis.stop();
-      // telefon: Lenis nie przejmuje dotyku, więc scroll na czas intro blokujemy w CSS
+      // phone: Lenis does not take care of the touch, so we block the scroll in CSS during the intro
       if (MOBILE) document.documentElement.style.overflow = "hidden";
     }
     const offIntro = onOpen("done", () => {
@@ -25,9 +25,9 @@ export function useSmoothScroll() {
       lenis.start();
     });
 
-    // telefon: ignoreMobileResize wyłącza automatyczne przeliczanie przy zmianach okna, więc
-    // pozycje animacji odświeżamy sami, gdy zmieni się wysokość strony (np. doładowały się
-    // zrzuty projektów). Bez tego animacje tekstu odpalały się za późno.
+    // phone: ignoreMobileResize disables automatic recalculation on window changes, so
+    // We refresh the animation positions ourselves when the page height changes (e.g. they are loaded
+    // project dumps). Without this, text animations fired too late.
     let roTimer = 0;
     let lastHeight = document.body.offsetHeight;
     const ro = MOBILE

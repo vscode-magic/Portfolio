@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 import { gsap, ScrollTrigger } from "../lib/gsap";
 import { stage, hooks, INTRO_PLAYS, INTRO_PATH } from "../lib/intro";
-import { MOBILE } from "../lib/device";
+import { MOBILE, fallBackToLite } from "../lib/device";
 
-// Paleta: ciepłe światło (bursztyn, złoto, szampan, miedź) na chłodnym granacie
+// Palette:
 const COLORS = {
   amber: "255 176 96",
   gold: "255 200 130",
@@ -15,20 +15,20 @@ const COLORS = {
 
 type Blob = {
   rgb: string;
-  size: number; // vmax
-  alpha: number; // jasność środka plamy
-  depth: number; // 0-1: jak mocno plama reaguje na światło przy kursorze (paralaksa)
-  period: number; // s: okres głównego ruchu dryfu
-  sway: [number, number]; // vw, vh: amplituda dryfu
-  breathe: number; // amplituda oddychania skali
-  x: number[]; // vw: pozycja (lewy górny róg) w sekcjach: hero, o mnie, wir, CodeTime
-  y: number[]; // vh
-  o: number[]; // jasność w kolejnych sekcjach
+  size: number; // Vmax
+  alpha: number; // brightness of the center of the spot
+  depth: number; // 0-1: how strongly the spot reacts to light at the cursor (parallax)
+  period: number; // s: period of the main drift motion
+  sway: [number, number]; // vv, vkh: bustard amplitude
+  breathe: number; // scale breathing amplitude
+  x: number[]; // vw: position (upper left corner) in the sections: hero, about me, whirlpool, CodeTime
+  y: number[]; // Vh
+  o: number[]; // clarity in the following sections
 };
 
 const ALL_BLOBS: Blob[] = [
   {
-    // źródło ciepła w lewym górnym rogu
+    // heat source in the upper left corner
     rgb: COLORS.amber,
     size: 78,
     alpha: 0.5,
@@ -90,10 +90,10 @@ const ALL_BLOBS: Blob[] = [
   },
 ];
 
-// telefon: cztery główne plamy (bez małej, szampańskiej); mniej warstw do kompozycji
+// telephone: four main stains (without the small, champagne stain); fewer layers for the composition
 const BLOBS = MOBILE ? ALL_BLOBS.slice(0, 4) : ALL_BLOBS;
 
-// barwy światła przy kursorze i ich "kotwice" na ekranie (0-1)
+// light colors at the cursor and their "anchors" on the screen (0-1)
 const LIGHT = [
   { rgb: COLORS.gold, x: 0.12, y: 0.2 },
   { rgb: COLORS.champagne, x: 0.5, y: 0.5 },
@@ -101,14 +101,14 @@ const LIGHT = [
   { rgb: COLORS.amber, x: 0.5, y: 0.95 },
 ];
 
-// ---------- smugi światła (god rays) ----------
+// ----------light streaks (god rays) ----------
 type Ray = {
   rgb: string;
-  angle: number; // stopnie od pionu, w prawo i w dół
-  width: number; // vmax
+  angle: number; // degrees from the vertical, to the right and down
+  width: number; // Vmax
   alpha: number;
-  sway: number; // stopnie: amplituda kołysania
-  period: number; // s
+  sway: number; // degrees: rocking amplitude
+  period: number; // S
   phase: number;
 };
 const ALL_RAYS: Ray[] = [
@@ -167,14 +167,14 @@ const ALL_RAYS: Ray[] = [
     phase: 0.9,
   },
 ];
-// telefon: trzy smugi (szeroka szampańska, bursztynowa i miedziana)
+// phone: three streaks (wide champagne, amber and copper)
 const RAYS = MOBILE ? [1, 2, 4].map((i) => ALL_RAYS[i]) : ALL_RAYS;
-const RAY_SOURCE = { x: -0.07, y: -0.16 }; // ułamek ekranu (poza kadrem)
-const RAY_LENGTH = 100; // vmax
-const RAY_O = [1, 0.8, 0.5, 0.62]; // jasność smug w kolejnych sekcjach (po postępie scrolla)
-const LEAK_O = [1, 0.8, 0.45, 0.7]; // jasność przecieku światła w kolejnych sekcjach
+const RAY_SOURCE = { x: -0.07, y: -0.16 }; // fraction of the screen (out of frame)
+const RAY_LENGTH = 100; // Vmax
+const RAY_O = [1, 0.8, 0.5, 0.62]; // brightness of streaks in subsequent sections (after scrolling)
+const LEAK_O = [1, 0.8, 0.45, 0.7]; // light leak brightness in the following sections
 
-// mgła przy dole kadru
+// fog at the bottom of the frame
 const ALL_FOG = [
   {
     rgb: COLORS.slate,
@@ -198,74 +198,74 @@ const ALL_FOG = [
   },
 ];
 
-// telefon: jedna mgła przy dole kadru
+// phone: one fog at the bottom of the frame
 const FOG = MOBILE ? ALL_FOG.slice(0, 1) : ALL_FOG;
 
-// ---------- strojenie ----------
+// ----------tuning ----------
 const TUNING = {
-  parallax: 34, // px: maks. przesunięcie najgłębszej plamy pod wpływem światła
-  idleMs: 2800, // po tylu ms bez ruchu myszy światło zaczyna wędrować samo
-  scrollLag: 3.2, // jak szybko tło dogania scroll (większe = żywiej)
-  // sprężyny: k = sztywność, c = tłumienie. Im mniejsze k, tym większa bezwładność.
+  parallax: 34, // px: max shift of the deepest spot under the influence of light
+  idleMs: 2800, // after so many ms without mouse movement, the light starts to travel on its own
+  scrollLag: 3.2, // how quickly the background catches up with the scroll (bigger = livelier)
+  // springs: k = stiffness, c = damping. The smaller k, the greater the inertia.
   tight: { size: MOBILE ? 240 : 300, alpha: 0.5, k: 260, c: 34 },
   core: { size: MOBILE ? 560 : 760, alpha: 0.36, k: 80, c: 15 },
   halo: { size: 1700, alpha: 0.2, k: 26, c: 8 },
 };
 
-// bokeh: złote cząstki z głębią ostrości (ustaw count na 0, żeby wyłączyć)
+// bokeh: gold particles with depth of field (set count to 0 to disable)
 const BOKEH = {
-  count: MOBILE ? 64 : 560, // telefon: kilkadziesiąt dużych, rozmytych krążków zamiast setek iskier
-  speed: 7, // px/s dla najbliższej warstwy
-  lightRadius: 560, // px: zasięg rozświetlania przez światło kursora
-  idle: 0.8, // jasność bazowa
-  lit: 0.7, // dodatkowa jasność w świetle kursora
-  beam: 1.1, // dodatkowa jasność wewnątrz smug
+  count: MOBILE ? 64 : 560, // phone: several dozen large, blurry discs instead of hundreds of sparks
+  speed: 7, // px/s for the nearest layer
+  lightRadius: 560, // px: cursor light illumination range
+  idle: 0.8, // base brightness
+  lit: 0.7, // additional brightness in the cursor light
+  beam: 1.1, // extra brightness inside streaks
 };
 
-// kolory cząstek: złoto, szampan, miedź, jasny biały
+// Particle colors: gold, champagne, copper, light white
 const HUES = ["255 200 128", "255 232 196", "238 160 104", "255 246 232"];
 
-const PULSE = 900; // px: rozmiar fali światła przy kliknięciu
+const PULSE = 900; // px: size of the light wave on click
 const BASE = "#0d111c";
 
-// słabszy sprzęt: bez mieszania screen, dryfu i pyłu (dodatkowo jest też adaptacja w locie)
-// (telefony zgłaszają 4-6 rdzeni także przy mocnych procesorach, a i tak mają własną,
-// lżejszą ścieżkę MOBILE, więc ich tym nie karzemy)
+// weaker hardware: no screen mixing, drift and dust (additionally there is also on-the-fly adaptation)
+// (phones report 4-6 cores even with powerful processors, but they still have their own,
+// lighter MOBILE path, so we don't punish them with that)
 const LITE =
   !MOBILE &&
   typeof navigator !== "undefined" &&
   (navigator.hardwareConcurrency ?? 8) <= 4;
 
-// Telefon: bez mix-blend-mode i filtrów (to najdroższe rzeczy dla GPU telefonu), bez ziarna,
-// winiety intro, najazdu kamery, fal po tapnięciu i warstw pomocniczych. Cząstki są mniej
-// liczne, większe i bardziej rozmyte (SOFT dokłada rozmycia, DISC powiększa krążki, GAIN
-// dokłada jasności, żeby mniej cząstek dawało podobny efekt), a tło jest aktualizowane
-// co drugą klatkę (30 fps wystarcza dla tak wolnych ruchów i zostawia czas na scroll).
+// Phone: no mix-blend-mode and filters (these are the most expensive things for the phone's GPU), no grain,
+// intro vignettes, camera rollovers, tap waves and support layers. There are fewer particles
+// numerous, larger and more blurred (SOFT adds blur, DISC enlarges the discs, GAIN
+// adjusts the brightness so that fewer particles give a similar effect) and the background is updated
+// every other frame (30 fps is enough for such slow movements and leaves time for scrolling).
 const SIMPLE = LITE || MOBILE;
 const SOFT = MOBILE ? 0.42 : 0;
 const DISC = MOBILE ? 1.7 : 1;
 const GAIN = MOBILE ? 1.5 : 1;
 const MOBILE_STEP_MS = 30;
 
-// ---------- pomocnicze ----------
+// ----------auxiliary ----------
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
-// Radialny gradient o gaussowskim spadku jasności: zero na krawędzi, brak pasm i krawędzi
+// Radial gradient with Gaussian fall-off: zero at the edge, no bands or edges
 function glow(rgb: string, alpha: number, stops = 16): string {
   const parts: string[] = [];
   for (let i = 0; i <= stops; i++) {
-    const t = i / stops; // 0 = środek, 1 = krawędź
+    const t = i / stops; // 0 = center, 1 = edge
     const a = alpha * Math.exp(-4.2 * t * t) * (1 - t ** 6);
     parts.push(`rgb(${rgb} / ${a.toFixed(4)}) ${(t * 100).toFixed(1)}%`);
   }
   return `radial-gradient(closest-side, ${parts.join(", ")})`;
 }
 
-// Pasmo o gaussowskim przekroju (miękkie krawędzie smugi); spread = wariancja
+// A band with a Gaussian cross-section (soft edges of the streak); spread = variance
 function strip(rgb: string, peak: number, spread = 0.04, stops = 20): string {
   const parts: string[] = [];
   for (let i = 0; i <= stops; i++) {
@@ -276,11 +276,11 @@ function strip(rgb: string, peak: number, spread = 0.04, stops = 20): string {
   return `linear-gradient(90deg, ${parts.join(", ")})`;
 }
 
-// Zanikanie smugi wzdłuż długości
+// Fading streak along length
 const RAY_MASK =
   "linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.7) 20%, rgb(0 0 0 / 0.2) 48%, transparent 85%)";
 
-// Gładka krzywa przez punkty kluczowe (Catmull-Rom), u w [0, 1]
+// Smooth curve through keypoints (Catmull-Rom), u in [0, 1]
 function sample(values: number[], u: number): number {
   const n = values.length - 1;
   const f = clamp01(u) * n;
@@ -302,7 +302,7 @@ function sample(values: number[], u: number): number {
 type Mass = { x: number; y: number; vx: number; vy: number };
 const makeMass = (x: number, y: number): Mass => ({ x, y, vx: 0, vy: 0 });
 
-// Sprężyna z podkrokami (stabilna także przy dłuższych klatkach)
+// Spring with undercrops (stable also with longer frames)
 function spring(
   m: Mass,
   tx: number,
@@ -321,7 +321,7 @@ function spring(
   }
 }
 
-// Wagi barw światła w zależności od pozycji (suma = 1, więc jasność jest stała)
+// Light color weights depending on position (sum = 1, so brightness is constant)
 function lightWeights(nx: number, ny: number, out: number[]) {
   let sum = 0;
   LIGHT.forEach((anchor, i) => {
@@ -333,16 +333,16 @@ function lightWeights(nx: number, ny: number, out: number[]) {
   for (let i = 0; i < out.length; i++) out[i] /= sum || 1;
 }
 
-// ---------- cząstki ----------
+// ----------particles ----------
 type Mote = {
-  x: number; // 0-1
-  y: number; // 0-1
-  z: number; // 0-1, 1 = najbliżej
-  size: number; // px: rozmiar punktu w ostrości
-  a: number; // jasność bazowa
+  x: number; // 0 1
+  y: number; // 0 1
+  z: number; // 0-1, 1 = closest
+  size: number; // px: point size in focus
+  a: number; // base brightness
   phase: number;
   rate: number;
-  sway: number; // px: kołysanie na boki
+  sway: number; // px: sideways rocking
   swayRate: number;
   dx: number;
   dy: number;
@@ -378,7 +378,7 @@ const makeDust = (count: number): Mote[] => [
       0.35 + 0.65 * Math.random() ** 1.5,
     );
   }),
-  // pierwszy plan: duże, bardzo miękkie plamy tuż przed obiektywem (głębia jak w filmie)
+  // foreground: large, very soft spots right in front of the lens (depth as in a film)
   ...Array.from(
     { length: Math.max(MOBILE ? 4 : 8, Math.round(count * 0.025)) },
     () =>
@@ -390,7 +390,7 @@ const makeDust = (count: number): Mote[] => [
   ),
 ];
 
-// Sprite'y cząstek: 0 = iskra, 1 = bokeh (tarcza z jaśniejszą obwódką), 2 = welon (miękka poświata)
+// Particle sprites: 0 = spark, 1 = bokeh (shield with lighter outline), 2 = veil (soft glow)
 function makeSprite(
   kind: 0 | 1 | 2,
   rgb: string,
@@ -420,7 +420,7 @@ function makeSprite(
   g.fillStyle = grad;
   g.fillRect(0, 0, size, size);
   if (kind === 0) {
-    // gorący, prawie biały środek iskry
+    // hot, almost white center of the spark
     const core = g.createRadialGradient(r, r, 0, r, r, r);
     for (let i = 0; i <= 24; i++) {
       const t = i / 24;
@@ -453,7 +453,7 @@ const stamp = (
 
 const GRAIN = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")`;
 
-// stała sekwencja pozycji ziarna (tempo taśmy filmowej, bez losowego migotania)
+// fixed sequence of grain positions (filmstrip pace, no random flickering)
 const GRAIN_STEPS: [number, number][] = [
   [0, 0],
   [-61, 37],
@@ -480,8 +480,8 @@ export function Ambient() {
     const rootEl = root.current;
     const tightEl = tightRef.current;
     const coreEl = coreRef.current;
-    const haloEl = haloRef.current; // na telefonie go nie ma
-    const grainEl = grainRef.current; // na telefonie go nie ma
+    const haloEl = haloRef.current; // it's not on the phone
+    const grainEl = grainRef.current; // it's not on the phone
     if (!rootEl || !tightEl || !coreEl) return;
 
     const dustCanvas = dustRef.current;
@@ -490,7 +490,7 @@ export function Ambient() {
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const coarse = matchMedia("(pointer: coarse)").matches;
     let lite = LITE;
-    let alive = !calm && !lite; // dryf i paralaksa
+    let alive = !calm && !lite; // drive in parallax
     let dustOn = alive && BOKEH.count > 0 && dustCtx !== null;
 
     const blobEls = Array.from(
@@ -513,7 +513,7 @@ export function Ambient() {
     const stageEl = rootEl.querySelector<HTMLElement>("[data-stage]");
     const laneEl = rootEl.querySelector<HTMLElement>("[data-lane]");
     const leakEl = rootEl.querySelector<HTMLElement>("[data-leak]");
-    // światło wychodzi z kropki kursora (jeśli istnieje), a nie z surowej pozycji myszy
+    // the light comes from the cursor dot (if it exists), not from the raw mouse position
     const dotEl = document.querySelector<HTMLElement>("[data-cursor-dot]");
     const layers = [
       Array.from(tightEl.children) as HTMLElement[],
@@ -539,7 +539,7 @@ export function Ambient() {
     let lastShade = "";
     const weights = LIGHT.map(() => 0);
     const shown = LIGHT.map(() => -1);
-    // liczba cząstek rośnie z powierzchnią ekranu (ultra-wide, 4K), żeby gęstość była ta sama
+    // the number of particles increases with the screen surface (ultra-wide, 4K) to keep the density the same
     const moteCount = () =>
       MOBILE
         ? BOKEH.count
@@ -551,7 +551,7 @@ export function Ambient() {
     const motes = dustOn ? makeDust(moteCount()) : [];
     const sprites = dustOn ? buildSprites() : [];
 
-    // geometria smug w bieżącej klatce (czytana też przez cząstki)
+    // streak geometry in the current frame (also read by particles)
     const rayS = new Float64Array(RAYS.length);
     const rayC = new Float64Array(RAYS.length);
     const rayW = new Float64Array(RAYS.length);
@@ -559,13 +559,13 @@ export function Ambient() {
 
     let lastMove = -Infinity;
     let hasPointer = false;
-    let follow = 0; // 0 = światło wędruje samo, 1 = podąża za kursorem
-    let energy = 0; // 0-1: jak szybko poruszasz myszą
-    let vel = 0; // 0-1: jak szybko przewijasz stronę
-    let kick = 0; // 0-1: chwilowe "przeostrzenie" na bliższy plan po fali światła
-    let dirX = 1; // kierunek ruchu światła (wygładzony), do rozciągnięcia plamy
+    let follow = 0; // 0 = light travels on its own, 1 = follows the cursor
+    let energy = 0; // 0-1: How fast you move the mouse
+    let vel = 0; // 0-1: How fast you scroll the page
+    let kick = 0; // 0-1: momentary "sharpening" to the near plane after a wave of light
+    let dirX = 1; // direction of light movement (smoothed), to stretch the stain
     let dirY = 0;
-    let kickTarget = 0; // cel dla kick: narasta szybko, opada wolno (bez skoku)
+    let kickTarget = 0; // target for kick: rises quickly, falls slowly (no jump)
     let zoomed = false;
 
     let time = 0;
@@ -577,8 +577,8 @@ export function Ambient() {
 
     const sizeDust = () => {
       if (!dustCanvas || !dustCtx) return;
-      // telefon: płótno w ok. 0,6 rozdzielczości ekranu; cząstki są miękkie, więc różnicy
-      // nie widać, a do narysowania jest kilka razy mniej pikseli
+      // phone: canvas at approx. 0.6 screen resolution; The particles are soft, so the difference
+      // you can't see it, and there are several times fewer pixels to draw
       const dpr = MOBILE ? 0.6 : Math.min(window.devicePixelRatio || 1, 2);
       dustCanvas.width = Math.round(view.w * dpr);
       dustCanvas.height = Math.round(view.h * dpr);
@@ -586,10 +586,11 @@ export function Ambient() {
     };
     sizeDust();
 
-    // gdy komputer nie wyrabia, wyłączamy najdroższe efekty zamiast dopuścić do zacinania
+    // when the computer is not working properly, we turn off the most expensive effects instead of allowing them to jam
     const degrade = () => {
       if (lite) return;
       lite = true;
+      if (fallBackToLite()) return;
       alive = false;
       dustOn = false;
       blendEls.forEach((el) => {
@@ -620,7 +621,7 @@ export function Ambient() {
       kick += (kickTarget - kick) * (1 - Math.exp(-dt * 5));
       kickTarget *= Math.exp(-dt * 0.9);
 
-      // intro: powolny najazd kamery (scena startuje lekko powiększona)
+      // intro: slow camera rollover (the scene starts slightly enlarged)
       if (stage.zoom > 0.001) {
         rootEl.style.transform = `scale(${(1 + 0.05 * stage.zoom).toFixed(4)})`;
         zoomed = true;
@@ -629,14 +630,14 @@ export function Ambient() {
         zoomed = false;
       }
 
-      // 1. postęp scrolla (wygładzony) i energia przewijania
+      // 1. scroll progress (smoothed) and scroll energy
       scroll.p +=
         (scroll.target - scroll.p) * (1 - Math.exp(-dt * TUNING.scrollLag));
       scroll.v *= Math.exp(-dt * 5);
       vel +=
         (clamp01(Math.abs(scroll.v) / 2500) - vel) * (1 - Math.exp(-dt * 4));
 
-      // 2. cel światła: kropka kursora albo spokojna wędrówka, z płynnym przejściem
+      // 2. light target: cursor dot or a quiet wander, with a smooth transition
       let px = pointer.x;
       let py = pointer.y;
       if (dotEl && hasPointer) {
@@ -657,13 +658,13 @@ export function Ambient() {
       let tx = calm ? (hasPointer ? px : view.w * 0.3) : lerp(w.x, px, eased);
       let ty = calm ? (hasPointer ? py : view.h * 0.35) : lerp(w.y, py, eased);
 
-      // intro: scenariusz przejmuje światło, potem płynnie je oddaje
+      // intro: the script captures the light, then gives it back smoothly
       if (stage.script > 0.001) {
         tx = lerp(tx, sample(INTRO_PATH.x, stage.path) * view.w, stage.script);
         ty = lerp(ty, sample(INTRO_PATH.y, stage.path) * view.h, stage.script);
       }
 
-      // 3. sprężyny o różnej bezwładności
+      // 3. springs with different inertia
       if (calm) {
         for (const m of [tight, core, halo]) {
           m.x = tx;
@@ -677,13 +678,12 @@ export function Ambient() {
         spring(halo, tx, ty, TUNING.halo.k, TUNING.halo.c, dt);
       }
 
-      // 4. energia ruchu (szybki ruch myszą lub scroll lekko powiększają i rozjaśniają światło)
+      // 4. energy of movement (quick movement of the mouse or scroll slightly enlarges and brightens the light)
       const speed = Math.hypot(core.vx, core.vy);
       energy += (clamp01(speed / 1800) - energy) * (1 - Math.exp(-dt * 5));
       const lift = Math.max(energy, vel * 0.6, stage.boost);
-      // skala interfejsu: światło i cząstki rosną razem z ekranem (ultra-wide, 4K)
+      // interface scale: light and particles grow with the screen (ultra-wide, 4K)
       const ui = clamp(Math.min(view.w, view.h) / 1080, 0.85, 2.4);
-      // światło lekko rozciąga się wzdłuż ruchu, jak przy długiej ekspozycji
       const lightSpeed = Math.hypot(tight.vx, tight.vy);
       if (lightSpeed > 60) {
         const k = 1 - Math.exp(-dt * 6);
@@ -694,7 +694,7 @@ export function Ambient() {
       const stretch = clamp01((lightSpeed - 120) / 1600) * 0.35;
       const reveal = stage.light;
       const grow = 0.7 + 0.3 * reveal;
-      // różne wykładniki: iskra rośnie pierwsza, halo doganiają na końcu (bloom)
+      // different exponents: the spark grows first, the halo catches up at the end (bloom)
       const sz = stage.size;
       place(
         tightEl,
@@ -721,7 +721,7 @@ export function Ambient() {
         );
       }
 
-      // 5. barwa światła zależy od pozycji i bardzo wolno dryfuje w czasie
+      // 5. the color of the light depends on the position and drifts very slowly in time
       const nx = clamp01(core.x / view.w + 0.12 * Math.sin(time * 0.11));
       const ny = clamp01(core.y / view.h + 0.08 * Math.cos(time * 0.09));
       lightWeights(nx, ny, weights);
@@ -729,21 +729,21 @@ export function Ambient() {
         const rounded = Math.round(weight * 250) / 250;
         if (rounded === shown[i]) return;
         shown[i] = rounded;
-        const visibility = rounded < 0.02 ? "hidden" : "visible"; // ukryte warstwy nie wchodzą do kompozycji
+        const visibility = rounded < 0.02 ? "hidden" : "visible"; // hidden layers do not enter the composition
         for (const group of layers) {
           group[i].style.opacity = rounded.toFixed(3);
           group[i].style.visibility = visibility;
         }
       });
 
-      // 6. plamy: trasa ze scrollem + organiczny dryf + paralaksa od światła
+      // 6. spots: scroll route + organic drift + light parallax
       if (alive) {
         const k = 1 - Math.exp(-2 * dt);
         par.x += ((core.x / view.w - 0.5) * 2 - par.x) * k;
         par.y += ((core.y / view.h - 0.5) * 2 - par.y) * k;
       }
       BLOBS.forEach((b, i) => {
-        const phase = i * 2.399; // kąt złoty: plamy nie poruszają się zgodnie
+        const phase = i * 2.399; // golden angle: spots do not move in unison
         const omega = (Math.PI * 2) / b.period;
         let dx = 0;
         let dy = 0;
@@ -772,7 +772,7 @@ export function Ambient() {
           ox = -par.x * b.depth * TUNING.parallax;
           oy = -par.y * b.depth * TUNING.parallax;
         }
-        // intro: każda plama startuje ze środka światła i płynie na swoje miejsce (z opóźnieniem)
+        // intro: each spot starts from the center of the light and flows to its place (with a delay)
         const e = smooth(clamp01(stage.bloom * 1.6 - i * 0.12));
         const half =
           (b.size * Math.min(Math.max(view.w, view.h), view.h * 2)) / 200;
@@ -801,9 +801,9 @@ export function Ambient() {
           : "1";
       }
 
-      // 7. smugi światła: kołyszą się, oddychają i rozwijają się razem z intro
+      // 7. streaks of light: sway, breathe and unfold with the intro
       const maxDim = Math.max(view.w, view.h);
-      // na ultra-wide plamy i smugi nie rosną ponad dwukrotność wysokości ekranu
+      // on ultra-wide, spots and streaks do not grow beyond twice the height of the screen
       const refDim = Math.min(maxDim, view.h * 2);
       const rayO = sample(RAY_O, scroll.p);
       const sx = view.w * RAY_SOURCE.x - par.x * 16;
@@ -827,7 +827,7 @@ export function Ambient() {
         el.style.opacity = clamp01(rayA[i] * (1 + 0.08 * lift)).toFixed(3);
       });
 
-      // 8. mgła i smuga anamorficzna (smuga tylko w intro)
+      // 8. anamorphic fog and streak (streak in intro only)
       fogEls.forEach((el, i) => {
         const f = FOG[i];
         const sway = alive
@@ -848,7 +848,7 @@ export function Ambient() {
         streakEl.style.opacity = (reveal * 0.6 * k).toFixed(3);
       }
 
-      // 8b. pas światła pod wstęgą cząstek i ciepły przeciek przy lewej krawędzi
+      // 8b. a band of light under the particle ribbon and a warm leak at the left edge
       if (laneEl) {
         const laneY =
           view.h * (0.66 - 0.2 * scroll.p + 0.03 * Math.sin(time * 0.13));
@@ -865,21 +865,18 @@ export function Ambient() {
         ).toFixed(3);
       }
 
-      // 9. bokeh: głębia ostrości, wstęga gęstości i rozświetlanie przez światło oraz smugi
+      // 9. bokeh: depth of field, density ribbon and highlighting by light and streaks
       if (dustOn && dustCtx) {
         dustCtx.clearRect(0, 0, view.w, view.h);
         dustCtx.globalCompositeOperation = "lighter";
 
-        // płaszczyzna ostrości wędruje powoli, przesuwa się ze scrollem i "skacze" po fali światła
         const focus = clamp01(
           0.62 - 0.32 * scroll.p + 0.1 * Math.sin(time * 0.11) + 0.3 * kick,
         );
-        // wstęga cząstek: stoi na ekranie, a cząstki przepływają przez nią
         const bandY =
           view.h * (0.66 - 0.2 * scroll.p + 0.03 * Math.sin(time * 0.13));
         const bandH = view.h * 0.18;
         const unit = clamp(Math.min(view.w, view.h) / 900, 0.8, 2.6);
-        // miejsce zapłonu: stąd cząstki wylatują w intro
         const burstX = view.w * INTRO_PATH.x[0];
         const burstY = view.h * INTRO_PATH.y[0];
         const pad = 90 * ui;
@@ -902,24 +899,24 @@ export function Ambient() {
           x = ((((x + pad) % spanX) + spanX) % spanX) - pad;
           y = ((((y + pad) % spanY) + spanY) % spanY) - pad;
 
-          // intro: cząstki łagodnie rozchodzą się od miejsca zapłonu na swoje miejsca
+          // intro: particles spread gently from the point of ignition to their places
           let flare = 1;
           let grow = 1;
           if (stage.burst < 0.999) {
             const away = Math.hypot(x - burstX, y - burstY) / (maxDim * 0.8);
             const t = clamp01(stage.burst * 1.3 - away * 0.3);
-            const e = t * t * (3 - 2 * t); // miękki start i lądowanie
+            const e = t * t * (3 - 2 * t); // soft takeoff and landing
             x = lerp(burstX + (x - burstX) * 0.6, x, e);
             y = lerp(burstY + (y - burstY) * 0.6, y, e);
-            flare = 1 + 4.8 * e * (1 - e); // miękki blask w połowie drogi
+            flare = 1 + 4.8 * e * (1 - e); // soft glow halfway
             grow = 0.6 + 0.4 * e;
           }
 
-          // światło kursora tylko delikatnie rozjaśnia cząstki w swoim zasięgu
+          // the cursor light only slightly brightens the particles in its range
           const d = Math.hypot(x - core.x, y - core.y);
           const lit = Math.exp(-((d / (BOKEH.lightRadius * ui)) ** 2) * 1.6);
 
-          // pokrycie smugami
+          // covered with streaks
           let beam = 0;
           const rx = x - sx;
           const ry = y - sy;
@@ -954,8 +951,8 @@ export function Ambient() {
             GAIN;
           if (a < 0.01) continue;
 
-          // głębia ostrości: iskra → bokeh → welon, płynnie wraz z rozmyciem
-          // ostrość podąża za światłem: cząstki w jego zasięgu wyostrzają się
+          // depth of field: spark → bokeh → veil, smooth with blur
+          // focus follows light: particles in its range come into sharper focus
           const b =
             clamp01(Math.abs(m.z - focus) * 2.4 + stage.defocus + SOFT) *
             (1 - 0.5 * lit * (0.35 + 0.65 * eased));
@@ -983,7 +980,7 @@ export function Ambient() {
             (a * mm * nn * 0.7) / (1 + b * 1.2),
           );
           if (mm < 0.5 && a > 0.4 && m.z > 0.55) {
-            // ostre, jasne iskry dostają miękką halację
+            // sharp, bright sparks get a soft halation
             stamp(dustCtx, set[2], x, y, coreD * 16, a * 0.16);
           }
         }
@@ -992,7 +989,7 @@ export function Ambient() {
         dustCtx.globalCompositeOperation = "source-over";
       }
 
-      // 10. ziarno filmowe: stała sekwencja w tempie ok. 11 klatek na sekundę
+      // 10. film grain: a fixed sequence at a rate of approximately 11 frames per second
       if (!calm && grainEl) {
         grainClock += dt;
         if (grainClock > 0.09) {
@@ -1003,7 +1000,7 @@ export function Ambient() {
         }
       }
 
-      // 11. intro: mocniejsze ziarno i zamknięta winieta na starcie
+      // 11. intro: stronger grain and closed vignette at the start
       const grainOpacity = (0.1 + 0.12 * stage.grain).toFixed(3);
       if (grainEl && grainOpacity !== lastGrain) {
         lastGrain = grainOpacity;
@@ -1016,9 +1013,6 @@ export function Ambient() {
       }
     };
 
-    // monitor płynności: pomijamy start, mierzymy ok. 100 klatek (dopiero po intro, żeby jego
-    // start nie wpływał na pomiar). Liczy surowe klatki przeglądarki, także te, które na
-    // telefonie pomijamy w rysowaniu tła.
     const monitor = (deltaMs: number) => {
       const settled =
         stage.script < 0.001 &&
@@ -1032,7 +1026,6 @@ export function Ambient() {
       }
     };
 
-    // telefon: tło odświeżamy co ok. 33 ms (30 fps), scroll i reszta strony dostają resztę czasu
     let pending = 0;
     const onTick = (time: number, deltaMs: number) => {
       monitor(deltaMs);
@@ -1056,9 +1049,6 @@ export function Ambient() {
       lastMove = -Infinity;
     };
     const onResize = () => {
-      // telefon: pasek adresu chowa się i pokazuje podczas scrolla, co zmienia tylko wysokość
-      // okna. Przebudowa płótna przy każdej takiej zmianie zacinałaby scroll, a warstwa tła
-      // jest rozciągnięta CSS-em (fixed inset-0), więc wystarczy ją zostawić
       if (
         MOBILE &&
         window.innerWidth === view.w &&
@@ -1113,12 +1103,11 @@ export function Ambient() {
         scroll.target = self.progress;
         if (!scroll.ready) {
           scroll.ready = true;
-          scroll.p = scroll.target; // bez "przelotu" przy wczytaniu w środku strony
+          scroll.p = scroll.target;
         }
       },
     });
 
-    // pierwsza klatka jest ustawiona zanim cokolwiek zobaczysz, potem tło wyłania się płynnie
     tick(0, 16);
 
     window.addEventListener("pointermove", onMove);
@@ -1146,7 +1135,7 @@ export function Ambient() {
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
       style={{ backgroundColor: BASE, transformOrigin: "50% 45%" }}
     >
-      {/* baza: granat-grafit, rozjaśniony od lewego górnego rogu (miękkie światło, nie czerń) */}
+      {/* base: navy blue-graphite, brightened from the upper left corner (soft light, not black) */}
       <div
         className="absolute inset-0"
         style={{
@@ -1154,7 +1143,7 @@ export function Ambient() {
         }}
       />
 
-      {/* chłodna mgiełka przy dolnej krawędzi */}
+      {/* cool mist at the bottom edge */}
       <div
         className="absolute inset-0"
         style={{
@@ -1163,7 +1152,7 @@ export function Ambient() {
         }}
       />
 
-      {/* poświata sceniczna w lewym górnym rogu (lekko oddycha) */}
+      {/* stage glow in the upper left corner (breathes slightly) */}
       <div
         data-stage
         data-blend
@@ -1171,7 +1160,7 @@ export function Ambient() {
         style={{ background: glow(COLORS.amber, 0.24) }}
       />
 
-      {/* plamy światła: wewnętrzny rdzeń daje wrażenie bryły światła */}
+      {/* spots of light: the inner core gives the impression of a block of light */}
       {BLOBS.map((b) => (
         <div
           key={b.rgb}
@@ -1195,7 +1184,7 @@ export function Ambient() {
         </div>
       ))}
 
-      {/* mgła przy dole kadru */}
+      {/* fog at the bottom of the frame */}
       {FOG.map((f, i) => (
         <div
           key={i}
@@ -1213,7 +1202,7 @@ export function Ambient() {
 
       {!MOBILE && (
         <>
-          {/* pas światła pod wstęgą cząstek */}
+          {/* a band of light under the ribbon of particles */}
           <div
             data-lane
             data-blend
@@ -1226,7 +1215,7 @@ export function Ambient() {
             }}
           />
 
-          {/* ciepły przeciek światła przy lewej krawędzi, jak na taśmie filmowej */}
+          {/* warm light leakage at the left edge, like on a filmstrip */}
           <div
             data-leak
             data-blend
@@ -1243,7 +1232,7 @@ export function Ambient() {
         </>
       )}
 
-      {/* smugi światła z lewego górnego rogu */}
+      {/* streaks of light from the upper left corner */}
       <div
         data-rays
         data-blend
@@ -1268,10 +1257,10 @@ export function Ambient() {
         ))}
       </div>
 
-      {/* bokeh: złote cząstki rozświetlane przez światło i smugi */}
+      {/* bokeh: golden particles illuminated by light and streaks */}
       <canvas ref={dustRef} className="absolute inset-0 size-full" />
 
-      {/* światło przy kursorze: szeroka poświata, rdzeń i ostry punkt */}
+      {/* light at cursor: wide glow, core and sharp point */}
       {!MOBILE && (
         <div
           ref={haloRef}
@@ -1331,7 +1320,7 @@ export function Ambient() {
 
       {!MOBILE && (
         <>
-          {/* smuga anamorficzna: pozioma kreska światła, rośnie przy ruchu */}
+          {/* anamorphic streak: a horizontal line of light that grows with movement */}
           <div
             data-streak
             data-blend
@@ -1345,7 +1334,7 @@ export function Ambient() {
             }}
           />
 
-          {/* fale światła przy kliknięciu (pula, wielokrotnego użytku) */}
+          {/* light waves on click (pool, reusable) */}
           {[0, 1, 2].map((i) => (
             <div
               key={i}
@@ -1366,7 +1355,7 @@ export function Ambient() {
 
       {!MOBILE && (
         <>
-          {/* grading: ciepłe półcienie w rogu światła, chłodne w przeciwległym */}
+          {/* grading: warm midtones in the corner of the light, cool in the opposite corner */}
           <div
             className="absolute inset-0 mix-blend-soft-light"
             style={{
@@ -1375,7 +1364,7 @@ export function Ambient() {
             }}
           />
 
-          {/* winieta intro: zamknięta na starcie, otwiera się razem ze światłem */}
+          {/* intro vignette: closed at the start, opens with the light */}
           <div
             ref={shadeRef}
             className="absolute inset-0"
@@ -1388,7 +1377,7 @@ export function Ambient() {
         </>
       )}
 
-      {/* winieta */}
+      {/* Vignette */}
       <div
         className="absolute inset-0"
         style={{
@@ -1397,7 +1386,7 @@ export function Ambient() {
         }}
       />
 
-      {/* ziarno filmowe (overlay: nie podnosi czerni, usuwa banding gradientów); bez niego na telefonie */}
+      {/* film grain (overlay: does not raise black, removes gradient banding); without it on the phone */}
       {!MOBILE && (
         <div
           ref={grainRef}

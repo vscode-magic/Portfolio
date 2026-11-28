@@ -86,7 +86,7 @@ export function CodeTime() {
   const root = useRef<HTMLElement>(null);
   useSectionHold(root);
 
-  // dane odświeżamy tylko wtedy, gdy sekcja jest widoczna
+  // we refresh the data only when the section is visible
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     const el = root.current;

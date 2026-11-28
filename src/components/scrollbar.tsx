@@ -2,9 +2,9 @@ import { useEffect, useRef } from "react";
 import { smoothScroll } from "../lib/useSmoothScroll";
 import { useIntroGate } from "../lib/intro";
 
-const HIDE_AFTER = 1200; // ms bez ruchu, po których pasek znika
-const EDGE = 32; // px od prawej krawędzi, w których pasek się pokazuje
-const MARGIN = 10; // odstęp od góry i dołu okna
+const HIDE_AFTER = 1200; // ms without movement, after which the bar disappears
+const EDGE = 32; // px from the right edge where the bar shows up
+const MARGIN = 10; // distance from the top and bottom of the window
 
 export function Scrollbar() {
   const ready = useIntroGate("done");
@@ -15,7 +15,7 @@ export function Scrollbar() {
     const trackEl = track.current;
     const thumbEl = thumb.current;
     if (!ready || !trackEl || !thumbEl) return;
-    // na ekranach dotykowych zostaje natywny pasek
+    // the native bar remains on touch screens
     if (!matchMedia("(pointer: fine)").matches) return;
 
     const doc = document.documentElement;
@@ -82,7 +82,7 @@ export function Scrollbar() {
       show();
     };
 
-    // pasek pokazuje się, gdy kursor jest przy prawej krawędzi
+    // the bar shows when the cursor is at the right edge
     const onMove = (e: PointerEvent) => {
       if (dragging) return;
       const near = e.clientX >= window.innerWidth - EDGE;

@@ -2,26 +2,26 @@ import { useEffect, useRef } from "react";
 import { gsap } from "../lib/gsap";
 import { stage } from "../lib/intro";
 
-/* =========================================================================
-   AmbientMobile: tło na telefon.
+/* ====================================================================================================
+   AmbientMobile: background for your phone.
 
-   Wersja na komputer (ambient.tsx) liczy w JavaScript każdą klatkę: setki cząstek na
-   płótnie, sprężyny, paralaksa. Na telefonie główny wątek jest wtedy zajęty także przy
-   scrollu, więc tło szarpie i wygląda, jakby chodziło na 10 fps.
+   The desktop version (ambient.tsx) counts each frame in JavaScript: hundreds of particles per
+   canvas, springs, parallax. On the phone, the main thread is then also busy with
+   scroll, so the background is jerky and looks like it was running at 10 fps.
 
-   Tu jest odwrotnie: wszystko jest NARYSOWANE RAZ na kilku małych płótnach (miękkie
-   plamy światła, smugi, trzy warstwy rozmytych krążków bokeh), a ruch robi sam CSS
-   (transform i opacity w @keyframes, patrz index.css). Takie animacje działają na
-   kompozytorze GPU, niezależnie od głównego wątku, więc są płynne (60 fps) nawet w
-   trakcie scrolla, a JavaScript w czasie normalnej pracy strony nie robi nic.
+   Here it's the other way around: everything is DRAWN ONCE on several small canvases (soft
+   spots of light, streaks, three layers of blurred bokeh circles), and the movement is done by CSS itself
+   (transform and opacity in @keyframes, see index.css). Such animations work on
+   GPU composer, regardless of the main thread, so they are smooth (60 fps) even in
+   while scrolling, and JavaScript does nothing during normal page operation.
 
-   Tło jest przypięte do ekranu (fixed, stała wysokość 100lvh, więc nie skacze przy
-   chowaniu paska adresu) i nie reaguje na przewijanie. Porusza się samo: plamy światła
-   i smugi dryfują, a cząstki bokeh powoli płyną w górę (trzy warstwy o różnej prędkości)
-   i zapętlają się bez szwu.
-   JS działa wyłącznie podczas intro: przesuwa przezroczystość czterech grup warstw
-   według wspólnego `stage` (patrz lib/intro.ts), a po jego końcu odpina się od tickera.
-   ========================================================================= */
+   The background is pinned to the screen (fixed, fixed height 100lvh, so it does not jump when
+   hiding the address bar) and does not respond to scrolling. It moves on its own: spots of light
+   and streaks drift and bokeh particles slowly flow upwards (three layers with different speeds)
+   and they loop seamlessly.
+   JS only works during intro: it shifts the transparency of the four layer groups
+   according to the common `stage` (see lib/intro.ts), and after its end it detaches from the ticker.
+   ======================================================================================== */
 
 const BASE = "#0d111c";
 
@@ -34,7 +34,7 @@ const COLORS = {
   navy: "34,56,112",
 };
 
-// To samo wygaszanie co glow() w ambient.tsx: gaussowski środek, gładka krawędź
+// Same fading as glow() in ambient.tsx: gaussian center, smooth edge
 function glowStops(g: CanvasGradient, rgb: string, alpha: number, stops = 14) {
   for (let i = 0; i <= stops; i++) {
     const t = i / stops;
@@ -57,7 +57,7 @@ function blob(
   g.fillRect(cx - r, cy - r, r * 2, r * 2);
 }
 
-// Płótno o rozmiarze CSS (w, h) z bitmapą w skali `scale`; rysujemy we współrzędnych CSS
+// CSS size (w, h) canvas with `scale` bitmap; we draw in CSS coordinates
 function setup(canvas: HTMLCanvasElement, w: number, h: number, scale: number) {
   canvas.width = Math.max(2, Math.round(w * scale));
   canvas.height = Math.max(2, Math.round(h * scale));
@@ -68,7 +68,7 @@ function setup(canvas: HTMLCanvasElement, w: number, h: number, scale: number) {
   return g;
 }
 
-// Powtarzalny generator liczb, żeby układ krążków był taki sam po każdym odświeżeniu
+// Repeatable number generator so that the puck arrangement is the same after every refresh
 function rng(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -93,7 +93,7 @@ function pickHue(r: () => number) {
   return COLORS.amber;
 }
 
-// Rozmyty krążek bokeh: ciemniejsze wnętrze i jaśniejszy brzeg; `soft` (0-1) rozmywa brzeg
+// Blurred bokeh disc: darker interior and lighter edge; `soft` (0-1) blurs the edge
 function bokeh(
   g: CanvasRenderingContext2D,
   x: number,
@@ -115,15 +115,15 @@ function bokeh(
   g.fill();
 }
 
-// Trzy warstwy głębi: [liczba, promień min, promień max, jasność, miękkość brzegu]
-// (prędkość płynięcia każdej warstwy jest w index.css: .amb-flow-1/2/3)
+// Three depth layers: [number, min radius, max radius, brightness, edge softness]
+// (the flow speed of each layer is in index.css: .amb-flow-1/2/3)
 const DUST_LAYERS: [number, number, number, number, number][] = [
-  [18, 7, 15, 0.34, 0.35], // daleko: małe, wyraźniejsze, płyną najwolniej
-  [12, 14, 28, 0.3, 0.55], // środek
-  [7, 26, 46, 0.24, 0.85], // blisko: duże i bardzo miękkie, płyną najszybciej
+  [18, 7, 15, 0.34, 0.35], // far away: small, clearer, flows the slowest
+  [12, 14, 28, 0.3, 0.55], // Middle
+  [7, 26, 46, 0.24, 0.85], // close: large and very soft, flow the fastest
 ];
 
-// Smugi światła z lewego górnego rogu: [kąt od pionu (stopnie), szerokość/H, jasność, kolor]
+// Streaks of light from upper left corner: [angle from vertical (degrees), width/H, brightness, color]
 const RAYS: [number, number, number, string][] = [
   [14, 0.06, 0.3, COLORS.gold],
   [24, 0.11, 0.22, COLORS.champagne],
@@ -146,7 +146,7 @@ export function AmbientMobile() {
   const light = useRef<HTMLCanvasElement>(null);
   const rays = useRef<HTMLCanvasElement>(null);
 
-  // po dwa kafle na warstwę
+  // two tiles per layer
   const dust00 = useRef<HTMLCanvasElement>(null);
   const dust01 = useRef<HTMLCanvasElement>(null);
   const dust10 = useRef<HTMLCanvasElement>(null);
@@ -154,7 +154,7 @@ export function AmbientMobile() {
   const dust20 = useRef<HTMLCanvasElement>(null);
   const dust21 = useRef<HTMLCanvasElement>(null);
 
-  // ---- rysowanie (raz, oraz po zmianie szerokości, np. obrocie telefonu) ----
+  // ----drawing (once and after changing the width, e.g. rotating the phone) ----
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -175,8 +175,8 @@ export function AmbientMobile() {
       if (!W || !H || W === lastW) return;
       lastW = W;
 
-      // plamy światła w skali 0,3: gładkie gradienty rozciągają się bez utraty jakości,
-      // a tekstura na GPU jest kilkadziesiąt razy mniejsza niż pełnoekranowy element CSS
+      // spots of light on a scale of 0.3: smooth gradients stretch without loss of quality,
+      // and the texture on the GPU is several dozen times smaller than a full-screen CSS element
       const S = 0.3;
       if (glowA.current) {
         const g = setup(glowA.current, W, H, S);
@@ -197,8 +197,8 @@ export function AmbientMobile() {
         blob(g, 80, 80, 48, COLORS.gold, 0.38);
       }
 
-      // smugi: każda to pionowy pasek o gaussowskim przekroju, wygaszany ku dołowi,
-      // obrócony o swój kąt; wszystkie rysowane raz na jednym płótnie
+      // streaks: each is a vertical strip with a Gaussian cross-section, extinguished downwards,
+      // rotated by its angle; all drawn once on one canvas
       if (rays.current) {
         const RW = W;
         const RH = H * 1.3;
@@ -234,10 +234,10 @@ export function AmbientMobile() {
         }
       }
 
-      // trzy warstwy bokeh. Każda to kafel o wysokości ekranu, narysowany raz i wstawiony
-      // dwa razy jeden pod drugim; CSS przesuwa je o dokładnie jeden kafel w górę i zaczyna od
-      // nowa, więc ruch zapętla się bez szwu. Żeby łączenie kafli było niewidoczne, krążki
-      // przy górnej i dolnej krawędzi są rysowane także po drugiej stronie (zawijanie).
+      // three layers of bokeh. Each is a screen-height tile, drawn once and inserted
+      // twice one under the other; CSS moves them up exactly one tile and starts over
+      // new, so the movement loops seamlessly. To make the tile joints invisible, discs
+      // at the top and bottom edges are also drawn on the other side (wrapping).
       DUST_LAYERS.forEach(([count, rMin, rMax, alpha, soft], i) => {
         const pair = dustPairs[i];
         const first = pair?.[0].current;
@@ -258,7 +258,7 @@ export function AmbientMobile() {
             bokeh(g, x, y + dy, r, rgb, a, soft);
           }
         }
-        // drugi kafel to kopia pierwszego
+        // the second tile is a copy of the first
         second.width = first.width;
         second.height = first.height;
         second.getContext("2d")!.drawImage(first, 0, 0);
@@ -278,7 +278,7 @@ export function AmbientMobile() {
     };
   }, []);
 
-  // ---- intro: tylko przezroczystość grup, tylko dopóki trwa wejście ----
+  // ----intro: only group transparency, only while the input lasts ----
   useEffect(() => {
     const apply = () => {
       const glow = glowGroup.current;
@@ -314,7 +314,7 @@ export function AmbientMobile() {
       style={{ backgroundColor: BASE, contain: "layout paint" }}
       aria-hidden="true"
     >
-      {/* baza: granat-grafit rozjaśniony od lewego górnego rogu + chłodna mgiełka przy dole */}
+      {/* base: navy blue-graphite brightened from the upper left corner + cool mist at the bottom */}
       <div
         className="absolute inset-0"
         style={{
@@ -322,23 +322,23 @@ export function AmbientMobile() {
         }}
       />
 
-      {/* miękkie plamy światła (dwie warstwy poruszają się osobno) */}
+      {/* soft light spots (two layers move separately) */}
       <div ref={glowGroup} className="absolute inset-0" style={{ opacity: 0 }}>
         <canvas ref={glowA} className="amb-layer amb-a" />
         <canvas ref={glowB} className="amb-layer amb-b" />
       </div>
 
-      {/* wędrujące światło */}
+      {/* traveling light */}
       <div ref={lampGroup} className="absolute inset-0" style={{ opacity: 0 }}>
         <canvas ref={light} className="amb-lamp" />
       </div>
 
-      {/* smugi światła */}
+      {/* streaks of light */}
       <div ref={beamsGroup} className="absolute inset-0" style={{ opacity: 0 }}>
         <canvas ref={rays} className="amb-rays" />
       </div>
 
-      {/* rozmyte krążki bokeh w trzech warstwach głębi: płyną w górę, lekko kołysząc się na boki */}
+      {/* blurred bokeh discs in three layers of depth: they flow upwards, slightly swaying from side to side */}
       <div ref={motesGroup} className="absolute inset-0" style={{ opacity: 0 }}>
         <div className="amb-sway amb-sway-1">
           <div className="amb-flow amb-flow-1">
@@ -360,7 +360,7 @@ export function AmbientMobile() {
         </div>
       </div>
 
-      {/* winieta */}
+      {/* Vignette */}
       <div
         className="absolute inset-0"
         style={{

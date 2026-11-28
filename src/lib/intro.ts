@@ -2,23 +2,23 @@ import { useSyncExternalStore } from "react";
 import { gsap, ScrollTrigger } from "./gsap";
 import { MOBILE } from "./device";
 
-/* =========================================================================
-   intro.ts: całe wejście na stronę w jednym pliku (zastępuje introFx.tsx)
+/* ====================================================================================================
+   intro.ts: entire website input in one file (replaces introFx.tsx)
 
-   1. decyzja       czy gra pełne intro (pierwsza wizyta, Ctrl+F5, ?intro)
-   2. scena         stan czytany przez ambient.tsx w każdej klatce
-   3. start         zasłona z index.html + odświeżanie layoutu w tle (bez czekania)
-   4. bramki        kiedy hero pokazuje tekst, nawigację i odblokowuje scroll
-   5. scenariusze   playQuick (zwykłe wejście) i playIntro (pełne, ok. 5,2 s;
-                    na telefonie prostsze i łagodniejsze, ok. 2,1 s)
-   6. startEntrance jedyna funkcja, którą wywołuje app.tsx
-   ========================================================================= */
+   1. decision whether to play full intro (first visit, Ctrl+F5, ?intro)
+   2. scene state read by ambient.tsx in each frame
+   3. start curtain from index.html + refresh the layout in the background (without waiting)
+   4. goals when hero shows text, navigation and unlocks scroll
+   5. playQuick (normal input) and playIntro (full, approx. 5.2 s) scenarios;
+                    on the phone simpler and gentler, approx. 2.1 s)
+   6. startEntrance the only function that app.tsx calls
+   ======================================================================================== */
 
-/* ---------- 1. decyzja ---------- */
+/* ----------1st decision ---------- */
 
 const KEY = "portfolioIntroSeen";
 
-// Pełne intro: pierwsze wejście w sesji, po twardym odświeżeniu albo z ?intro w adresie.
+// Full intro: first entry in the session, after a hard refresh or with ?intro in the address.
 function decide(): boolean {
   if (typeof window === "undefined") return false;
   try {
@@ -33,7 +33,7 @@ function decide(): boolean {
 }
 export const INTRO_PLAYS = decide();
 
-// Ctrl+F5 / Ctrl+Shift+R / Cmd+Shift+R: zerujemy flagę tuż przed przeładowaniem
+// Ctrl+F5 /Ctrl+Shift+R /Cmd+Shift+R: reset the flag just before reloading
 if (typeof window !== "undefined") {
   window.addEventListener("keydown", (e) => {
     const key = e.key.toLowerCase();
@@ -44,32 +44,32 @@ if (typeof window !== "undefined") {
     try {
       sessionStorage.removeItem(KEY);
     } catch {
-      /* ignorujemy */
+      /* We ignore */
     }
   });
 }
 
-/* ---------- 2. scena (czytana przez ambient w każdej klatce) ---------- */
+/* ----------2nd scene (read by ambient in each frame) ---------- */
 
-// Stan końcowy: scena w spoczynku, tak jak ją widzi użytkownik po intro.
+// Final state: the scene at rest as the user sees it after the intro.
 const FINAL = {
-  light: 1, // jasność warstw światła (rdzeń, halo)
-  size: 1, // rozmiar światła: od iskry do pełnej plamy
-  bloom: 1, // plamy wylatują ze światła na swoje miejsca
-  rays: 1, // smugi światła rozwijają się z lewego górnego rogu
-  burst: 1, // cząstki wylatują ze światła zapłonu na swoje miejsca
-  zoom: 0, // najazd kamery: scena startuje lekko powiększona
-  streak: 0, // anamorficzna smuga światła przy zapłonie
-  defocus: 0, // 0-1: rozmycie całej sceny (przeostrzanie ostrości)
-  dust: 1, // jasność pyłu poza światłem
-  script: 0, // 0-1: jak mocno scenariusz przejmuje sterowanie światłem
-  path: 1, // postęp światła po ścieżce
-  vignette: 0, // dodatkowe zamknięcie winiety
-  grain: 0, // dodatkowe ziarno
-  boost: 0, // chwilowy "błysk" światła
+  light: 1, // brightness of light layers (core, halo)
+  size: 1, // light size: from a spark to a full spot
+  bloom: 1, // spots fly out of the light into their places
+  rays: 1, // streaks of light unfold from the upper left corner
+  burst: 1, // particles fly out of the ignition light and into their places
+  zoom: 0, // camera rollover: the scene starts slightly enlarged
+  streak: 0, // anamorphic streak of light upon ignition
+  defocus: 0, // 0-1: blur the entire scene (over-focus)
+  dust: 1, // the brightness of dust beyond light
+  script: 0, // 0-1: how much the script takes control of the lighting
+  path: 1, // the progress of light along the path
+  vignette: 0, // additional closure of the vignette
+  grain: 0, // extra grain
+  boost: 0, // a momentary "flash" of light
 };
 
-// Stan początkowy pełnego intro: ciemność, rozmycie, zamknięta winieta.
+// Initial state of full intro: dark, blur, closed vignette.
 const START: typeof FINAL = {
   light: 0,
   size: 0.1,
@@ -87,9 +87,9 @@ const START: typeof FINAL = {
   boost: 0,
 };
 
-// Stan początkowy intro na telefonie: bez najazdu kamery, winiety i ziarna (każdy z tych
-// efektów to pełnoekranowa warstwa, którą telefon musi przerysowywać w każdej klatce).
-// Zostaje tylko łagodne rozjaśnianie: światło, plamy i pył wyłaniają się z ciemności.
+// Initial state of the intro on the phone: no camera rollover, vignette or grain (any of these
+// effects is a full-screen layer that the phone must redraw every frame).
+// Only a gentle brightening remains: light, stains and dust emerge from the darkness.
 const START_MOBILE: typeof FINAL = {
   ...START,
   size: 0.6,
@@ -109,21 +109,21 @@ export const stage: typeof FINAL = {
     : { ...FINAL, light: 0, defocus: 0.7, zoom: MOBILE ? 0 : 0.4 }),
 };
 
-// Trasa światła (0-1 ekranu): zapłon pośrodku, powolny zjazd w stronę nagłówka (lewy dół).
-// Pierwszy punkt to też miejsce, z którego wylatuje pył.
+// Light route (0-1 screen): ignition in the middle, slow descent towards the header (bottom left).
+// The first point is also the place where the dust flies out.
 export const INTRO_PATH = {
   x: [0.5, 0.42, 0.32, 0.26],
   y: [0.42, 0.52, 0.63, 0.68],
 };
 
-// ambient rejestruje tu falę światła, żeby intro mogło ją odpalić
+// ambient records a wave of light here so that the intro can trigger it
 export const hooks: {
   pulse?: (x: number, y: number, strength?: number) => void;
 } = {};
 
-/* ---------- 3. start: zasłona z index.html i odświeżanie w tle ---------- */
+/* ----------3. start: curtain from index.html and refresh in the background ---------- */
 
-// Zdejmuje czarną zasłonę z index.html (duration 0 = od razu)
+// Removes the black veil from index.html (duration 0 = immediately)
 function liftBoot(duration: number) {
   const el = document.getElementById("boot");
   if (!el) return;
@@ -140,8 +140,8 @@ function liftBoot(duration: number) {
   });
 }
 
-// Intro NIE czeka na nic (fonty, obrazy, load). Layout, który mógł się przesunąć
-// po doładowaniu fontów i obrazów, przeliczamy w tle, bez blokowania startu.
+// The intro does NOT wait for anything (fonts, images, load). Layout that may have moved
+// after loading fonts and images, we calculate them in the background, without blocking the start.
 function refreshInBackground() {
   const refresh = () => ScrollTrigger.refresh();
   void document.fonts?.ready.then(refresh);
@@ -150,14 +150,14 @@ function refreshInBackground() {
   }
 }
 
-/* ---------- 4. bramki ---------- */
+/* ----------4. Goals ---------- */
 
 export type Gate = "text" | "chrome" | "done";
 
 const open: Record<Gate, boolean> = {
-  text: false, // słowa w hero mogą się odsłaniać
-  chrome: false, // nawigacja
-  done: false, // scroll odblokowany, podpowiedź scrolla
+  text: false, // words in hero can reveal themselves
+  chrome: false, // Navigation
+  done: false, // scroll unlocked, scroll hint
 };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -198,10 +198,10 @@ export function onOpen(gate: Gate, cb: () => void): () => void {
   };
 }
 
-/* ---------- 5a. zwykłe wejście (bez pełnego intro) ---------- */
+/* ----------5a. regular entrance (without full intro) ---------- */
 
-// Światło rozwija się szybko i spokojnie po zdjęciu zasłony (to wejście po odświeżeniu,
-// nie pełne intro); tekst i scroll są od razu.
+// The light unfolds quickly and calmly after removing the curtain (this entrance after refreshing,
+// not full intro); text and scroll are there immediately.
 function playQuick(): () => void {
   openAll();
   const tweens = [
@@ -222,65 +222,65 @@ function playQuick(): () => void {
   return () => tweens.forEach((t) => t.kill());
 }
 
-/* ---------- 5b. pełne intro: "wyostrzanie" (ok. 5,2 s) ---------- */
+/* ----------5b. full intro: "sharpen" (approx. 5.2 s) ---------- */
 
-// Koncepcja (inspirowana tłem rozruchu PS5, ok. 11-15 s filmu, bez logo): jeden,
-// ciągły ruch w czterech aktach, zbudowany wyłącznie z warstw ambientu. Dynamika
-// jest dopasowana do pomiaru tej sekwencji w filmie (jasność, ostrość, snop):
+// Concept (inspired by PS5 boot background, approx. 11-15 s of video, no logo): one,
+// continuous movement in four acts, built solely from layers of ambient music. Dynamics
+// is matched to the measurement of this sequence in the video (brightness, sharpness, beam):
 //
-// 1. Mgła bokeh (0-1,6 s): ogromne, rozmyte krążki światła w ciemności, powoli
-//    jaśnieją do pierwszego szczytu. Okno widoku (winieta) jest wąskie i powoli się
-//    otwiera.
-// 2. Oddech (1,6-2,25 s): jasność szybko opada niemal do ciemności, a w tym
-//    samym czasie ostrość "doskakuje": krążki zamieniają się w drobne, ostre
-//    iskry. To właśnie ta chwila ciemności między aktami robi dynamikę.
-// 3. Snop (2,25-4,1 s): z lewego górnego rogu wychodzą smugi światła, pod nimi
-//    rozlewają się kolory, a światło (i mgła przy dole kadru) narasta do pełni.
-// 4. Treść (3,3 s+): gdy snop jest prawie pełny, wchodzi tekst, potem nawigacja,
-//    a na końcu światło wraca do kursora.
+// 1. Bokeh fog (0-1.6 sec): huge, blurred circles of light in the dark, slowly
+//    brighten to the first peak. The view window (vignette) is narrow and slowly closing
+//    opens.
+// 2. Breathing (1.6-2.25 s): brightness quickly descends to almost darkness, and at this
+//    At the same time, the sharpness "pops": the discs turn into small, sharp ones
+//    sparks. It is this moment of darkness between acts that makes it dynamic.
+// 3. Shaft (2.25-4.1 s): Streaks of light emerge from the upper left corner, beneath
+//    colors spread and the light (and fog at the bottom of the frame) grows to fullness.
+// 4. Content (3.3 s+): when the sheaf is almost full, text enters, then navigation,
+//    and finally the light returns to the cursor.
 //
-// Zasady, które robią "premium":
-// - krzywa jasności ma trzy odcinki, które łączą się w szczycie i dolince z
-//   zerową prędkością (sine), więc nigdzie nie ma szarpnięcia;
-// - pozostałe właściwości mają jedną płynną krzywą (bez sklejonych tweenów);
-// - akty zachodzą na siebie, a kamera płynie od pierwszej do ostatniej klatki;
-// - żadnych "zdarzeń" (fal, błysków): wszystko jest ciągłe;
-// - ostatni ruch (oddanie sterów kursorowi) kończy się równo z bramką "done",
-//   więc ostatnia klatka intro i pierwsza klatka strony są identyczne.
+// Rules that make "premium":
+// -the light curve has three sections that connect at the peak and valley with
+//   zero velocity (sine), so there is no jerk anywhere;
+// -the remaining properties have one smooth curve (no glued tweens);
+// -acts overlap and the camera flows from the first to the last frame;
+// -no "events" (waves, flashes): everything is continuous;
+// -the last move (giving the cursor control) ends with the "done" gate,
+//   so the last frame of the intro and the first frame of the page are identical.
 const T = {
-  peak: 1.6, // pierwszy szczyt jasności: mgła bokeh w pełni
-  dip: 2.25, // dolinka jasności = moment wyostrzania
-  full: 3.7, // jasność w pełni
-  dust: 0.1, // pył wyłania się jako rozmyte krążki
-  burst: 0.3, // cząstki rozchodzą się od punktu zapłonu
-  vignette: 0.2, // okno widoku powoli się otwiera
-  grain: 0.5, // ziarno cichnie
-  zoom: 0, // kamera płynie przez cały czas
-  size: 0.4, // światło rośnie
-  focus: 1.45, // ostrość "doskakuje": krążki → iskry (krótko i zdecydowanie)
-  sweep: 1.0, // światło zsuwa się ku nagłówkowi
-  rays: 2.25, // snop z lewego górnego rogu
-  bloom: 2.4, // kolory rozlewają się
-  text: 3.3, // snop prawie pełny: wchodzi tekst hero
-  chrome: 4.2, // nawigacja
-  handoff: 4.0, // światło wraca do wędrowania / kursora
-  done: 5.2, // koniec: scroll odblokowany
+  peak: 1.6, // first brightness peak: bokeh fog in full swing
+  dip: 2.25, // valley of brightness = moment of sharpening
+  full: 3.7, // full brightness
+  dust: 0.1, // dust emerges as fuzzy discs
+  burst: 0.3, // particles spread from the ignition point
+  vignette: 0.2, // the view window slowly opens
+  grain: 0.5, // the grain falls silent
+  zoom: 0, // the camera floats all the time
+  size: 0.4, // the light grows
+  focus: 1.45, // sharpness "snaps": rings → sparks (briefly and decisively)
+  sweep: 1.0, // the light slides towards the headline
+  rays: 2.25, // sheaf from the upper left corner
+  bloom: 2.4, // colors spill out
+  text: 3.3, // sheaf almost full: hero text enters
+  chrome: 4.2, // Navigation
+  handoff: 4.0, // the light goes back to roaming/cursor
+  done: 5.2, // end: scroll unlocked
 };
 
-// Poziomy jasności w trzech odcinkach krzywej "oddechu"
+// Brightness levels in three sections of the "breathing" curve
 const LIGHT = { peak: 0.55, dip: 0.15 };
 
-// Klawisze modyfikujące nie powinny przerywać intro (np. początek Ctrl+F5)
+// Modifier keys should not interrupt the intro (e.g. start Ctrl+F5)
 const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta"]);
 const SKIP_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 
-// Pełne intro (komputer): cała oś czasu opisana w komentarzu wyżej.
+// Full intro (computer): entire timeline described in the comment above.
 function buildFullTimeline(tl: gsap.core.Timeline) {
   tl
-    // kamera: wolny najazd od pierwszej do ostatniej klatki
+    // camera: slow rollover from first to last frame
     .to(stage, { zoom: 0, duration: 4.8, ease: "power2.out" }, 0)
-    // jasność: szczyt mgły, szybka dolinka przy wyostrzaniu, potem narastanie do pełni
-    // (sine.out na starcie, więc mgłę widać już w pierwszej sekundzie)
+    // brightness: peak of fog, quick trough when sharpening, then builds to fullness
+    // (sine.out at the start, so the fog is visible in the first second)
     .to(stage, { light: LIGHT.peak, duration: T.peak, ease: "sine.out" }, 0)
     .to(
       stage,
@@ -292,27 +292,27 @@ function buildFullTimeline(tl: gsap.core.Timeline) {
       { light: 1, duration: T.full - T.dip, ease: "sine.inOut" },
       T.dip,
     )
-    // pył wyłania się jako ogromne, rozmyte krążki (defocus stoi na 1 do T.focus)
+    // dust emerges as huge, blurry discs (defocus is set to 1 to T.focus)
     .to(stage, { dust: 1, duration: 1.8, ease: "sine.inOut" }, T.dust)
-    // okno widoku powoli się otwiera, ziarno cichnie
+    // the view window slowly opens, the grain fades away
     .to(stage, { vignette: 0, duration: 3.4, ease: "sine.inOut" }, T.vignette)
     .to(stage, { grain: 0, duration: 3.2, ease: "sine.out" }, T.grain)
-    // cząstki rozchodzą się od punktu zapłonu; blask w połowie drogi wypada
-    // w chwili wyostrzania, czyli na szczycie ruchu
+    // particles spread from the ignition point; the glow falls out halfway
+    // at the moment of sharpening, i.e. at the peak of movement
     .to(stage, { burst: 1, duration: 3.2, ease: "sine.inOut" }, T.burst)
-    // światło rośnie wolniej niż jasność
+    // light grows slower than brightness
     .to(stage, { size: 1, duration: 3.6, ease: "power2.inOut" }, T.size)
-    // akt 2: ostrość doskakuje: krążki kurczą się w ostre iskry (krótko, zdecydowanie)
+    // act 2: the focus snaps: the discs shrink into sharp sparks (briefly, decisively)
     .to(stage, { defocus: 0, duration: 0.9, ease: "power2.inOut" }, T.focus)
-    // światło zsuwa się ku nagłówkowi
+    // the light slides towards the headline
     .to(stage, { path: 1, duration: 3.4, ease: "sine.inOut" }, T.sweep)
-    // akt 3: snop z rogu, potem kolory
+    // act 3: a sheaf from the horn, then the colors
     .to(stage, { rays: 1, duration: 1.8, ease: "power1.inOut" }, T.rays)
     .to(stage, { bloom: 1, duration: 2.4, ease: "sine.inOut" }, T.bloom)
-    // akt 4: treść
+    // act 4: content
     .call(() => openGate("text"), [], T.text)
     .call(() => openGate("chrome"), [], T.chrome)
-    // przekazanie: światło płynnie wraca do wędrowania / kursora
+    // handover: light smoothly returns to roam/cursor
     .to(
       stage,
       { script: 0, duration: T.done - T.handoff, ease: "sine.inOut" },
@@ -321,12 +321,6 @@ function buildFullTimeline(tl: gsap.core.Timeline) {
     .call(() => openGate("done"), [], T.done);
 }
 
-// Intro na telefonie (ok. 2,1 s): jeden łagodny ruch zamiast czterech aktów.
-// Z ciemności wyłaniają się światło, kolorowe plamy i pył (rozmyte krążki bokeh,
-// które powoli się wyostrzają). Nie ma najazdu kamery, winiety, ziarna, smug ani
-// sceny z "oddechem", bo to wszystko pełnoekranowe warstwy, których telefon nie
-// uciągnie w płynnych 60 klatkach. Tekst wchodzi, gdy światło jest w połowie,
-// a scroll odblokowuje się równo z końcem ruchu.
 const TM = { text: 0.9, chrome: 1.4, done: 2.1 };
 
 function buildMobileTimeline(tl: gsap.core.Timeline) {
@@ -347,16 +341,11 @@ function playIntro(): () => void {
   open.text = open.chrome = open.done = false;
   emit();
 
-  // chwilowe przycięcia (np. montowanie elementów) nie przeskakują animacji,
-  // tylko ją na moment wstrzymują
   gsap.ticker.lagSmoothing(120, 33);
 
   let finished = false;
   let speedUp: gsap.core.Tween | null = null;
 
-  // Domyka scenę w stanie końcowym i oddaje stronę użytkownikowi.
-  // Wołane przez koniec osi czasu albo przez sprzątanie (HMR, odmontowanie),
-  // dzięki czemu scroll nigdy nie zostaje zablokowany.
   const finish = () => {
     if (finished) return;
     finished = true;
@@ -369,7 +358,6 @@ function playIntro(): () => void {
 
   const tl = gsap.timeline({ onComplete: finish });
 
-  // dowolna interakcja płynnie przyspiesza intro (rozpędzenie, nie skok)
   function skip(e: Event) {
     if (speedUp) return;
     if (e.type === "keydown" && MODIFIERS.has((e as KeyboardEvent).key)) return;
@@ -394,37 +382,26 @@ function playIntro(): () => void {
   };
 }
 
-/* ---------- 6. jedyne wejście dla app.tsx ---------- */
-
-// Pozycja na stronie (patrz scrollMemory.ts) jest wstrzykiwana z zewnątrz, żeby intro.ts
-// nie importował modułu, który sam zależy od intro.ts (useSmoothScroll).
+/* ----------6. only input for app.tsx ---------- */
 export type ScrollMemory = {
-  restore: () => Promise<void>; // zwykłe wejście: wróć w zapamiętane miejsce
-  forget: () => void; // pełne intro: zacznij od góry
+  restore: () => Promise<void>;
+  forget: () => void;
 };
 
-// Startuje od razu po zamontowaniu strony (jedna klatka, bez żadnego czekania):
-// zdejmuje zasłonę i puszcza właściwy scenariusz. Zwraca funkcję sprzątającą
-// (do useEffect). Start w kolejnej klatce zamiast synchronicznie sprawia, że
-// podwójne wywołanie efektu w React StrictMode (dev) niczego nie psuje.
 export function startEntrance(scroll?: ScrollMemory): () => void {
   let cancelled = false;
   let stop = () => {};
 
   const raf = requestAnimationFrame(() => {
-    // znacznik do pomiaru: performance.getEntriesByName("entrance:start")[0].startTime
+
     performance.mark("entrance:start");
     if (INTRO_PLAYS) {
-      // pełne intro zawsze od góry, więc stara pozycja jest zapomniana;
-      // przy intro tło i tak jest czarne, więc zasłonę zdejmujemy od razu
       scroll?.forget();
       liftBoot(0);
       stop = playIntro();
       refreshInBackground();
       return;
     }
-    // zwykłe wejście: zasłona zostaje, dopóki strona nie wróci na zapamiętane miejsce
-    // (zwykle jedna klatka, maks. ok. 0,7 s, gdy strona jeszcze rośnie)
     void (scroll ? scroll.restore() : Promise.resolve()).then(() => {
       if (cancelled) return;
       liftBoot(0.4);

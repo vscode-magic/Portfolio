@@ -36,11 +36,11 @@ export type PresetKey = (typeof PRESETS)[number];
 export const DEFAULT_PRESET: PresetKey = "allTime";
 export const DEFAULT_TZ = "Europe/Warsaw";
 
-const WEEK_STARTS_ON = 1; // 1 = poniedziałek, 0 = niedziela (zakresy This week / Last week)
+const WEEK_STARTS_ON = 1; // 1 = Monday, 0 = Sunday (This week /Last week ranges)
 const DAY_MS = 86_400_000;
 const ROLLING = { past7: 7, past30: 30, past90: 90 } as const;
 
-// --- daty (ISO "RRRR-MM-DD", liczone w UTC, żeby strefa przeglądarki nie przesuwała dni) ---
+// ---dates (ISO "YYYY-MM-DD", counted in UTC so that the browser zone does not shift the days) ---
 
 export const toUtc = (iso: string): number => {
   const [year, month, day] = iso.split("-").map(Number);
@@ -54,12 +54,12 @@ export const addDays = (iso: string, days: number): string =>
   fromUtc(toUtc(iso) + days * DAY_MS);
 
 export const weekday = (iso: string): number =>
-  new Date(toUtc(iso)).getUTCDay(); // 0 = niedziela
+  new Date(toUtc(iso)).getUTCDay(); // 0 = Sunday
 
 export const todayIn = (timeZone: string): string =>
   new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
 
-// --- zakresy ---
+// ---ranges ---
 
 const startOfWeek = (iso: string): string =>
   addDays(iso, -((weekday(iso) - WEEK_STARTS_ON + 7) % 7));
@@ -100,7 +100,7 @@ function baseRange(
     case "past7":
     case "past30":
     case "past90": {
-      // tak jak w CodeTime: okno od (dziś - N) do dziś
+      // as in CodeTime: window from (today -N) to today
       const n = ROLLING[preset];
       const to = addDays(today, steps * (n + 1));
       return { from: addDays(to, -n), to };
@@ -134,7 +134,7 @@ export function canStep(
   return direction > 0 ? next.from <= today : next.to >= since;
 }
 
-// --- statystyki ---
+// ---statistics ---
 
 export function sumRange(byDate: Map<string, DayEntry>, range: Range): number {
   let total = 0;
@@ -158,7 +158,7 @@ export function streaks(byDate: Map<string, DayEntry>, today: string) {
     previous = date;
   }
 
-  // seria trwa, jeśli dziś albo wczoraj była aktywność
+  // the series continues if there was activity today or yesterday
   let current = 0;
   let cursor = (byDate.get(today)?.total ?? 0) > 0 ? today : addDays(today, -1);
   while ((byDate.get(cursor)?.total ?? 0) > 0) {
@@ -177,9 +177,9 @@ export function topLanguages(
     .slice(0, limit);
 }
 
-// --- siatka ---
+// ---net ---
 
-// kolory poziomów 0-4 (0 = dzień w zakresie bez aktywności), odcienie z dashboardu CodeTime
+// level colors 0-4 (0 = day in the inactive range), shades from the CodeTime dashboard
 export const LEVEL_COLORS = [
   "#16222f",
   "#12385c",
@@ -187,7 +187,7 @@ export const LEVEL_COLORS = [
   "#2379c8",
   "#3aa0ff",
 ];
-export const OFF_COLOR = "rgba(255,255,255,0.045)"; // dni poza wybranym zakresem
+export const OFF_COLOR = "rgba(255,255,255,0.045)"; // days outside the selected range
 
 export function levelOf(minutes: number): number {
   if (minutes <= 0) return 0;
@@ -197,7 +197,6 @@ export function levelOf(minutes: number): number {
   return 1;
 }
 
-// 53 tygodnie kończące się dziś; każdy tydzień to 7 dni od niedzieli, przyszłe dni = null
 export function buildWeeks(today: string, weeks = 53): (string | null)[][] {
   const lastSunday = addDays(today, -weekday(today));
   const firstSunday = addDays(lastSunday, -(weeks - 1) * 7);

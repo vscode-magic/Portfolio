@@ -50,7 +50,7 @@ export function RangeSelect({
     setOpen(false);
   };
 
-  // otwieranie i zamykanie listy
+  // opening and closing the list
   useEffect(() => {
     gsap.to(
       list.current,
@@ -74,7 +74,7 @@ export function RangeSelect({
     );
   }, [open]);
 
-  // kliknięcie poza listą zamyka ją
+  // clicking outside the list closes it
   useEffect(() => {
     if (!open) return;
     const onDown = (event: PointerEvent) => {

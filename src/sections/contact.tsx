@@ -6,7 +6,7 @@ import { HelloWriter } from "../components/helloWriter";
 import { useSectionHold } from "../lib/useSectionHold";
 import { useNearPageEnd } from "../lib/useNearPageEnd";
 
-// adres składamy w kodzie z części, żeby proste boty zbierające maile go nie znalazły
+// We put the address in parts of the code so that simple email-collecting bots won't find it
 const USER = "pzniszczol20";
 const DOMAIN = "gmail.com";
 
@@ -26,7 +26,7 @@ function EmailButton({ visible }: { visible: boolean }) {
     try {
       await navigator.clipboard.writeText(address);
     } catch {
-      // starsze przeglądarki: kopiowanie przez tymczasowe pole tekstowe
+      // older browsers: copying via temporary text field
       const field = document.createElement("textarea");
       field.value = address;
       field.style.position = "fixed";
@@ -37,7 +37,7 @@ function EmailButton({ visible }: { visible: boolean }) {
       field.remove();
     }
     setCopied(true);
-    // zielony błysk przebiega przez litery adresu
+    // a green flash runs through the letters of the address
     gsap.fromTo(
       gsap.utils.toArray<HTMLElement>("[data-char]", button.current),
       { color: "#6ee7b7" },
@@ -56,7 +56,7 @@ function EmailButton({ visible }: { visible: boolean }) {
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  // litery wysuwają się spod maski jedna po drugiej, a po ukryciu wracają na start
+  // the letters slide out from under the mask one by one, and when hidden, return to the start
   useGSAP(
     () => {
       const el = button.current;
@@ -88,7 +88,7 @@ function EmailButton({ visible }: { visible: boolean }) {
     { dependencies: [visible], scope: button },
   );
 
-  // przyciąganie tekstu do kursora i fala liter po najechaniu (tylko mysz)
+  // text snapping to cursor and letter wave on hover (mouse only)
   useGSAP(
     () => {
       const el = button.current;
@@ -105,7 +105,7 @@ function EmailButton({ visible }: { visible: boolean }) {
       const my = gsap.quickTo(target, "y", { duration: 0.7, ease: "power3" });
 
       const enter = () => {
-        // fala startuje dopiero po zakończeniu wejścia liter
+        // the wave starts only after the input of letters ends
         if (el.dataset.ready !== "true") return;
         gsap.fromTo(
           chars,
@@ -195,10 +195,10 @@ export function Contact() {
   const glow = useRef<HTMLDivElement>(null);
   useSectionHold(root);
 
-  // wszystko w tej sekcji jest ukryte, dopóki nie jesteśmy blisko końca strony
+  // everything in this section is hidden until we are near the end of the page
   const active = useNearPageEnd(1.15);
 
-  // miękka poświata podąża za kursorem (przesuwana transformacją, więc tania w renderowaniu)
+  // soft glow follows cursor (shifted by transform, so cheap to render)
   useGSAP(
     () => {
       const section = root.current;
@@ -229,18 +229,18 @@ export function Contact() {
     { scope: root },
   );
 
-  // adres pojawia się, gdy pierwsze słowo jest już prawie napisane
+  // the address appears when the first word is almost written
   const [showEmail, setShowEmail] = useState(false);
   useEffect(() => {
     if (!active) return;
     const id = window.setTimeout(() => setShowEmail(true), 1600);
     return () => {
       window.clearTimeout(id);
-      setShowEmail(false); // po opuszczeniu sekcji adres znika i wejdzie od nowa
+      setShowEmail(false); // after leaving the section, the address disappears and will be entered again
     };
   }, [active]);
 
-  // wejście elementów: przesunięcie i pojawienie się z kolejnym opóźnieniem
+  // elements input: shift and appearance with subsequent delay
   const appear = (delayMs: number) => ({
     className: `transition-all duration-1000 ease-out ${
       active ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"

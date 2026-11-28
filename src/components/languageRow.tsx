@@ -5,11 +5,11 @@ import { LanguageIcon } from "./languageIcon";
 
 type Props = {
   language: string;
-  value: string; // sformatowany czas, np. "24 mins"
-  index: number; // kolejność wiersza (opóźnienie wejścia)
+  value: string; // formatted time, e.g. "24 mins"
+  index: number; // line order (input delay)
 };
 
-// tekst szary na starcie, kolor wjeżdża na niego od lewej do prawej
+// the text is gray at the start, the color enters it from left to right
 function WipeText({ text, color }: { text: string; color: string }) {
   return (
     <span className="relative inline-block whitespace-nowrap">
@@ -48,7 +48,7 @@ export function LanguageRow({ language, value, index }: Props) {
           stagger: 0.07,
         },
       );
-      // szary tekst pod spodem gaśnie, żeby nie prześwitywał na krawędziach liter
+      // the gray text underneath fades out so that it does not show through at the edges of the letters
       gsap.to("[data-base]", {
         opacity: 0,
         duration: 0.4,

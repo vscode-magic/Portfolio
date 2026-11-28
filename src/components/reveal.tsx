@@ -20,8 +20,8 @@ function RevealInner({ as: Component = "p", text, className }: Props) {
   );
 }
 
-// key z aktualnym językiem montuje element od nowa po zmianie języka,
-// dzięki czemu SplitText nie walczy z podmienionym tekstem
+// key with the current language mounts the element again after changing the language,
+// thanks to which SplitText does not fight with the replaced text
 export function Reveal(props: Props) {
   const { i18n } = useTranslation();
   return <RevealInner key={i18n.language} {...props} />;

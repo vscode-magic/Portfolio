@@ -12,7 +12,6 @@ export function LanguageIcon({ language, size = 14, className }: Props) {
   const gradientId = `duo-${useId().replace(/:/g, "")}`;
 
   if (icon.kind === "badge") {
-    // znaczek z literą dla języków, których marki nie ma w simple-icons
     return (
       <span
         aria-hidden="true"
@@ -50,7 +49,7 @@ export function LanguageIcon({ language, size = 14, className }: Props) {
     >
       {duo && (
         <defs>
-          {/* twardy podział po przekątnej: dwie połówki logo w dwóch kolorach */}
+          {/* hard diagonal division: two halves of the logo in two colors */}
           <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0.5" stopColor={duo[0]} />
             <stop offset="0.5" stopColor={duo[1]} />

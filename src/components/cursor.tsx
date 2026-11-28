@@ -3,7 +3,7 @@ import { useGSAP } from "@gsap/react";
 import { gsap } from "../lib/gsap";
 
 const SOLID = "rgba(255,255,255,1)";
-const SOFT = "rgba(255,255,255,0.2)"; // półprzezroczysty krąg nad klikalnymi elementami
+const SOFT = "rgba(255,255,255,0.2)"; // translucent circle above clickable elements
 
 export function Cursor() {
   const dot = useRef<HTMLDivElement>(null);
@@ -31,7 +31,7 @@ export function Cursor() {
     const over = (e: PointerEvent) => {
       const target = e.target as Element;
       const clickable = !!target.closest("a, button, [data-cursor]");
-      // data-cursor="plain": zwykła kropka (ikony w docku, siatka aktywności)
+      // data-cursor="plain": plain dot (dock icons, activity grid)
       const plain = !!target.closest('[data-cursor="plain"]');
       gsap.to(dot.current, {
         scale: plain ? 0.9 : clickable ? 4.5 : 1,
