@@ -8,8 +8,8 @@ import {
   type Status,
 } from "./activity";
 
-const STATUS_EVERY_MS = 8_000; // jak często pytamy, czy właśnie kodujesz
-const RECENT_EVERY_MS = 150_000; // jak często dociągamy dane, gdy kodujesz
+const STATUS_EVERY_MS = 8_000; // how often we ask if you code
+const RECENT_EVERY_MS = 150_000; // how often we pull data when you code
 const RECENT_DAYS = 3;
 
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
@@ -18,7 +18,7 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   return (await response.json()) as T;
 }
 
-// "recent" jest źródłem prawdy dla dni od sinceDate, więc zastępuje je w całości
+// "recent" is the source of truth for days since sinceDate, so it replaces them entirely
 function mergeRecent(
   days: DayEntry[],
   recent: DayEntry[],
@@ -44,7 +44,7 @@ export function useCodeTime(enabled: boolean) {
     return () => window.clearInterval(id);
   }, [tz]);
 
-  // "recent" dosynchronizowuje ostatnie dni (serwer ma cooldown, więc wołanie jest tanie)
+  // "recent" resynchronizes the last days (the server is on cooldown, so calling is cheap)
   const refreshRecent = useCallback(async () => {
     try {
       const recent = await getJson<{
@@ -61,13 +61,13 @@ export function useCodeTime(enabled: boolean) {
         };
       });
     } catch {
-      // zostajemy przy danych, które już mamy
+      // we stay with the data we already have
     }
   }, []);
 
-  // całe archiwum raz; zaraz po nim dociągamy świeże dni. Archiwum czyta tylko bazę
-  // (i bywa w cache CDN), a synchronizacja z CodeTime dzieje się wyłącznie w "recent",
-  // więc bez tego kroku po otwarciu strony widać stare dane, jeśli akurat nie kodujesz.
+  // entire archive once; right after it we draw fresh days. The archive only reads the database
+  // (and sometimes in the CDN cache), and synchronization with CodeTime only happens in "recent",
+  // so without this step, when you open the page you see old data if you are not coding.
   useEffect(() => {
     const controller = new AbortController();
     getJson<Archive>("/api/codetime/archive", controller.signal)
@@ -81,7 +81,7 @@ export function useCodeTime(enabled: boolean) {
     return () => controller.abort();
   }, [refreshRecent]);
 
-  // status: tylko gdy sekcja jest widoczna i karta aktywna
+  // status: only when the section is visible and the tab is active
   useEffect(() => {
     if (!enabled) return;
     let stopped = false;
@@ -92,15 +92,15 @@ export function useCodeTime(enabled: boolean) {
         const next = await getJson<Status>("/api/codetime/status");
         if (stopped) return;
         setStatus(next);
-        // zaczynasz lub kończysz pisać: dociągamy dane od razu
+        // you start or finish writing: we download the data immediately
         if (next.active !== wasActive.current) void refreshRecent();
         wasActive.current = next.active;
       } catch {
-        // pomijamy, spróbujemy za chwilę
+        // Skip it, we'll try it in a moment
       }
     };
 
-    // powrót na kartę: dane mogły się zmienić, gdy była ukryta (wtedy nic nie odpytujemy)
+    // return to the tab: data may have changed when it was hidden (then we do not query anything)
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
       void refreshRecent();
@@ -117,7 +117,7 @@ export function useCodeTime(enabled: boolean) {
     };
   }, [enabled, refreshRecent]);
 
-  // dane co kilka minut, ale tylko podczas pisania
+  // data every few minutes, but only while typing
   const active = status?.active ?? false;
   useEffect(() => {
     if (!enabled || !active) return;

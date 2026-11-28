@@ -6,8 +6,8 @@ function measure(screens: number): boolean {
   return remaining <= window.innerHeight * screens;
 }
 
-// true, gdy do końca strony zostało nie więcej niż `screens` wysokości okna.
-// Zależy tylko od wysokości dokumentu i pozycji scrolla, więc nie myli się przy przypiętych sekcjach (wir).
+// true when there are no more than `screens` left in the window's height.
+// It only depends on the height of the document and the position of the scroll, so it is not confused with pinned sections (swirl).
 export function useNearPageEnd(screens: number): boolean {
   const [near, setNear] = useState(false);
 

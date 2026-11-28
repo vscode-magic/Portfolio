@@ -4,53 +4,57 @@ import { smoothScroll } from "./useSmoothScroll";
 import { prepareWordReplay } from "./useWordReveal";
 import { MOBILE, blur, unblur } from "./device";
 
-/* =========================================================================
-   returnToTop.ts: "wróć na górę" jako animacja tła, a nie zwykły scroll
+/* ====================================================================================================
+   returnToTop.ts: "return to top" as a background animation, not a regular scroll
 
-   Koncepcja: zamiast długiej jazdy w górę strona się "domyka", w ciemności
-   przeskakuje na samą górę i dopiero tam się odsłania.
+   The concept: instead of a long ride up, the site "closes" in the dark
+   it jumps to the very top and only there reveals itself.
 
-   1. Zasłona (0-0,8 s): treść strony rozpuszcza się w rozmyciu, a tło się
-      "wdycha": winieta zamyka okno widoku, ostrość ucieka, kolory i pył
-      wracają do punktu światła, a samo światło ślizga się ku górze ekranu.
-      Jednocześnie dock ("taskbar") zwija się i chowa za dolną krawędź ekranu,
-      a scrollbar jest ukryty na czas całej animacji.
-   2. Skok (0,8 s): w najciemniejszym momencie scroll ląduje na 0, bez jazdy.
-   3. Odsłonięcie (0,8-2,95 s): odwrotnie niż intro. Najpierw snop wchodzi z
-      lewego górnego rogu, światło SCHODZI z góry ku nagłówkowi, pył opada od
-      górnej krawędzi (w intro rozchodzi się od środka), ostrość wraca szybko,
-      a treść wyostrza się dopiero, gdy tło już świeci.
-   4. Tekst (od 1,65 s): słowa w hero wchodzą dokładnie tą samą animacją co
-      zawsze (useWordReveal), ale dopiero gdy tło już świeci i światło dociera
-      do nagłówka, tak jak w intro. Słowa są schowane w chwili skoku, więc przy
-      odsłonięciu treści nie ma nic "już zobaczonego".
+   1. Cover (0-0.8 sec): The page content dissolves in blur and the background becomes
+      "breathes in": the vignette closes the view window, focus disappears, colors and dust
+      they return to the point of light, and the light itself slides towards the top of the screen.
+      At the same time, the dock ("taskbar") collapses and hides behind the bottom edge of the screen,
+      and the scrollbar is hidden for the duration of the entire animation.
+   2. Jump (0.8 s): at the darkest moment, the scroll lands at 0, without moving.
+   3. Reveal (0.8-2.95 s): opposite to the intro. First the sheaf comes in from
+      upper left corner, light DECREASES from above towards the header, dust falls from
+      top edge (in the intro it spreads from the center), sharpness returns quickly,
+      and the content only comes into focus when the background is already glowing.
+   4. Text (from 1.65 s): words enter the hero with exactly the same animation as
+      always (useWordReveal), but only when the background is already lit and the light reaches
+      to the header, just like in the intro. The words are hidden at the jump, so at
+      there is nothing "already seen" when the content is revealed.
 
-   Wszystko dzieje się na tych samych parametrach `stage`, które czyta ambient,
-   więc tło jest tym samym, tylko "odwróconym" i z innego miejsca.
-   ========================================================================= */
+   Everything happens on the same `stage` parameters that ambient reads,
+   so the background is the same, only "reversed" and from a different place.
+   ======================================================================================== */
 
-// Punkt, w którym scroll ląduje na 0 (koniec zasłony)
+// The point where the scroll lands at 0 (end of the curtain)
 const JUMP = 0.8;
 
-// Kiedy po skoku wchodzą słowa (sekundy po skoku): tło już świeci, a światło
-// dociera do nagłówka (w intro tekst wchodzi w analogicznym momencie)
+// When the words come in after the jump (seconds after the jump): the background is already lit and the light
+// reaches the headline (in the intro the text enters at the same moment)
 const WORDS_AFTER_JUMP = 0.85;
 
-// Trasa światła przy powrocie: schodzi z góry ku nagłówkowi (w intro: od środka).
-// To też miejsce, z którego opada pył.
+// Light path on return: descends from the top towards the header (in intro: from the middle).
+// This is also the place where the dust falls.
 const RETURN_PATH = {
   x: [0.5, 0.44, 0.34, 0.26],
   y: [0.02, 0.2, 0.46, 0.68],
 };
 
-// Klawisze modyfikujące nie powinny przerywać animacji
+// Modifier keys should not interrupt the animation
 const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta"]);
 const SKIP_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 
 let running = false;
 
-// Elementy treści, które się rozpuszczają: wszystko w <main> poza kropką kursora,
-// oraz stopka (to z niej klika się przycisk).
+// ambientMobile listens for this event and follows `stage` for as long as the animation runs
+export const RETURN_EVENT = "returntotop";
+export const isReturning = () => running;
+
+// Content elements that dissolve: everything in <main> except the cursor dot,
+// and a footer (this is where the button is clicked).
 function contentTargets(): HTMLElement[] {
   return [
     ...document.querySelectorAll<HTMLElement>("main > *"),
@@ -63,14 +67,14 @@ function replacePath(next: { x: number[]; y: number[] }) {
   INTRO_PATH.y.splice(0, INTRO_PATH.y.length, ...next.y);
 }
 
-// Dock ("taskbar") zwija się i chowa za dolną krawędź ekranu, jak odwrócone wejście.
-// Ruch ma delikatny, sprężysty "wdech" na starcie (ease back.in): dock najpierw
-// minimalnie się unosi i rozszerza, potem się zwęża i spada poza ekran, gaśnie przy końcu.
+// The dock ("taskbar") collapses and hides behind the bottom edge of the screen, like an upside-down input.
+// The movement has a gentle, springy "inhale" at the start (ease back.in): dock first
+// it rises and expands slightly, then narrows and falls off the screen, turning off at the end.
 //
-// Zmieniamy tylko inline'owe translate/scale/opacity, bo Tailwind centruje dock właściwością
-// CSS translate (-translate-x-1/2), a transformy GSAP by ją wchłonęły i rozjechały. Nie ruszamy
-// zmiennych CSS ani pointer-events wiru: po skoku wir sam ustawia swój stan, a my po animacji
-// zdejmujemy tylko własne nadpisania. Zwraca null, gdy dock i tak nie jest widoczny.
+// We only change the inline translate/scale/opacity, because Tailwind centers the dock with the property
+// CSS translate (-translate-x-1/2), and GSAP transforms would absorb it and break it down. We're not moving
+// CSS variables or pointer-events of the vortex: after the jump, the vortex sets its state itself, and we set it after the animation
+// we only remove our own overrides. Returns null when the dock is not visible anyway.
 function prepareDockHide() {
   const dock = document.querySelector<HTMLElement>("[data-dock]");
   if (!dock) return null;
@@ -80,7 +84,7 @@ function prepareDockHide() {
 
   const rect = dock.getBoundingClientRect();
   const distance = Math.max(0, window.innerHeight - rect.top) + 32;
-  // poziome przesunięcie z klasy (np. -50%); przy transformach z klas Tailwinda v3 jest "none"
+  // horizontal shift from class (e.g. -50%); for transformations from Tailwind v3 classes it is "none"
   const baseTranslate = getComputedStyle(dock).translate;
   const baseX =
     baseTranslate && baseTranslate !== "none"
@@ -92,10 +96,10 @@ function prepareDockHide() {
     pointerEvents: dock.style.pointerEvents,
   };
   dock.style.transformOrigin = "50% 100%";
-  // bez pointer-events Dock sam zamyka otwarty popup (patrz tick w dock.tsx)
+  // without pointer-events Dock closes the open popup itself (see tick in dock.tsx)
   dock.style.pointerEvents = "none";
 
-  const state = { p: 0 }; // 0 = na miejscu, 1 = schowany (przy back.in na starcie lekko < 0)
+  const state = { p: 0 }; // 0 = in place, 1 = hidden (with back.in at the start slightly < 0)
   const apply = () => {
     const p = state.p;
     dock.style.setProperty("translate", `${baseX} ${p * distance}px`);
@@ -107,8 +111,8 @@ function prepareDockHide() {
       dock.style.removeProperty(prop),
     );
     dock.style.transformOrigin = saved.origin;
-    // wir przywraca pointer-events przy zadokowaniu; wracamy do zapisanej wartości
-    // tylko wtedy, gdy dock po skoku jest wciąż pokazany (czyli wir się nie zresetował)
+    // vortex restores pointer-events when docked; we return to the saved value
+    // only if the dock after the jump is still shown (i.e. the vortex has not reset)
     if (shown()) dock.style.pointerEvents = saved.pointerEvents;
   };
   return { state, apply, restore };
@@ -120,32 +124,33 @@ export function returnToTop(): void {
 
   if (running) return;
 
-  // bez ruchu, już na górze albo na telefonie (tam nie rozmywamy całych sekcji
-  // i nie robimy najazdu kamery): zwykły, płynny scroll
-  if (reduce || MOBILE || window.scrollY < 4) {
-    if (lenis)
-      lenis.scrollTo(0, { duration: reduce ? 0.8 : MOBILE ? 1.6 : 1.2 });
+  // without movement or when already at the top: regular, smooth scroll
+  if (reduce || window.scrollY < 4) {
+    if (lenis) lenis.scrollTo(0, { duration: reduce ? 0.8 : 1.2 });
     else window.scrollTo({ top: 0 });
     return;
   }
 
   running = true;
   lenis?.stop();
+  // phone: Lenis does not handle touch, so native scrolling is locked for the animation
+  if (MOBILE) document.documentElement.style.overflow = "hidden";
+  window.dispatchEvent(new Event(RETURN_EVENT));
 
-  const rest = { ...stage }; // stan spoczynkowy sceny, do którego wracamy na końcu
+  const rest = { ...stage }; // the resting state of the scene, to which we return at the end
   const savedPath = { x: [...INTRO_PATH.x], y: [...INTRO_PATH.y] };
   const targets = contentTargets();
-  // klasy w stopce mają własne przejście opacity, które gryzłoby się z animacją
+  // classes in the footer have their own opacity transition which would interfere with the animation
   targets.forEach((el) => (el.style.transition = "none"));
 
   const dock = prepareDockHide();
-  // scrollbar pokazuje się przy każdym evencie scrolla, więc po skoku by mignął
+  // the scrollbar shows up with every scroll event, so it would flash after the jump
   const scrollbar = document.querySelector<HTMLElement>("[data-scrollbar]");
   if (scrollbar) scrollbar.style.visibility = "hidden";
 
-  // trasa światła zmienia się, gdy scena jest jeszcze w pełni widoczna, ale to
-  // niczego nie przesuwa: światło nie czyta trasy (script = 0), a cząstki przy
-  // burst = 1 stoją na swoich miejscach. Dopiero potem zbiegają się do nowego punktu.
+  // the light path changes while the scene is still fully visible, but this
+  // doesn't move anything: light doesn't read the path (script = 0), but particles do
+  // burst = 1 are in their places. Only then do they converge to a new point.
   replacePath(RETURN_PATH);
   stage.path = 0;
 
@@ -153,7 +158,7 @@ export function returnToTop(): void {
   let finished = false;
   let speedUp: gsap.core.Tween | null = null;
 
-  // odtworzenie animacji słów (ustawiane w chwili skoku, patrz jump)
+  // playing the animation of words (set at the moment of jumping, see jump)
   let replayWords: (() => void) | null = null;
   const playWords = () => {
     replayWords?.();
@@ -166,8 +171,8 @@ export function returnToTop(): void {
     lenis?.scrollTo(0, { immediate: true, force: true });
     window.scrollTo(0, 0);
     ScrollTrigger.update();
-    // teksty widoczne na górze wracają do stanu "przed animacją", póki treść jest
-    // jeszcze zasłonięta; odtworzymy je, gdy tło będzie gotowe
+    // the texts visible at the top return to their "before animation" state while the content is still there
+    // still covered; we will recreate them when the background is ready
     replayWords = prepareWordReplay();
   };
 
@@ -176,8 +181,8 @@ export function returnToTop(): void {
     finished = true;
     speedUp?.kill();
     SKIP_EVENTS.forEach((e) => window.removeEventListener(e, skip));
-    jump(); // gdyby ktoś przerwał przed skokiem
-    playWords(); // słowa nigdy nie zostają schowane
+    jump(); // if someone had interrupted before the jump
+    playWords(); // words are never hidden
     gsap.set(targets, { clearProps: "opacity,filter" });
     targets.forEach((el) => (el.style.transition = ""));
     dock?.restore();
@@ -185,12 +190,13 @@ export function returnToTop(): void {
     replacePath(savedPath);
     Object.assign(stage, rest);
     lenis?.start();
+    if (MOBILE) document.documentElement.style.overflow = "";
     running = false;
   };
 
   const tl = gsap.timeline({ onComplete: finish });
 
-  // dowolna interakcja płynnie przyspiesza animację
+  // any interaction smoothly speeds up the animation
   function skip(e: Event) {
     if (speedUp) return;
     if (e.type === "keydown" && MODIFIERS.has((e as KeyboardEvent).key)) return;
@@ -204,7 +210,7 @@ export function returnToTop(): void {
 
   const T = JUMP;
 
-  // dock zwija się i chowa za dolną krawędź (sprężysty "wdech", potem spadek)
+  // the dock rolls up and hides behind the lower edge (elastic "inhale", then falls)
   if (dock) {
     tl.to(
       dock.state,
@@ -214,13 +220,13 @@ export function returnToTop(): void {
   }
 
   tl
-    // 1. zasłona: treść rozpuszcza się w rozmyciu, nieco przed tłem
+    // 1st veil: the content dissolves in blur, slightly in front of the background
     .to(
       targets,
       { opacity: 0, ...blur(8), duration: 0.65, ease: "power2.in" },
       0,
     )
-    // tło "wdycha": okno się zamyka, ostrość ucieka, wszystko wraca do światła
+    // the background "breathes in": the window closes, focus escapes, everything returns to light
     .to(stage, { vignette: 0.92, duration: T, ease: "sine.inOut" }, 0)
     .to(stage, { defocus: 0.85, duration: T, ease: "sine.inOut" }, 0)
     .to(stage, { light: 0.3, duration: T, ease: "sine.inOut" }, 0)
@@ -228,13 +234,13 @@ export function returnToTop(): void {
     .to(stage, { rays: 0.25, duration: T, ease: "sine.inOut" }, 0)
     .to(stage, { bloom: 0.3, duration: T, ease: "sine.inOut" }, 0)
     .to(stage, { burst: 0, duration: T, ease: "sine.inOut" }, 0)
-    // światło ślizga się ku górze ekranu (początek trasy powrotnej)
+    // the light slides towards the top of the screen (start of the return route)
     .to(stage, { script: 1, duration: T, ease: "sine.inOut" }, 0)
 
-    // 2. skok: w najciemniejszym momencie, bez jazdy
+    // 2nd jump: in the darkest moment, without driving
     .call(jump, [], T)
 
-    // 3. odsłonięcie: najpierw snop i światło, ostrość wraca szybko
+    // 3rd exposure: first a beam and light, focus returns quickly
     .to(stage, { light: 1, duration: 1.3, ease: "sine.out" }, T)
     .to(stage, { rays: 1, duration: 1.1, ease: "power2.out" }, T + 0.05)
     .to(stage, { defocus: 0, duration: 1.1, ease: "power2.out" }, T + 0.05)
@@ -242,19 +248,19 @@ export function returnToTop(): void {
     .to(stage, { burst: 1, duration: 1.6, ease: "sine.inOut" }, T)
     .to(stage, { vignette: 0, duration: 1.4, ease: "sine.inOut" }, T)
     .to(stage, { zoom: 0, duration: 1.6, ease: "power2.out" }, T)
-    // światło schodzi z góry ku nagłówkowi
+    // the light comes down from above towards the header
     .to(stage, { path: 1, duration: 1.6, ease: "sine.inOut" }, T)
-    // treść (nagłówek, nawigacja) wyostrza się, gdy tło już świeci
+    // content (header, navigation) sharpens when the background is already lit
     .to(
       targets,
       { opacity: 1, ...unblur, duration: 0.9, ease: "power2.out" },
       T + 0.5,
     )
-    // słowa wchodzą tą samą animacją co zawsze, gdy światło dociera do nagłówka
+    // the words enter with the same animation as they always do when the light reaches the headline
     .call(playWords, [], T + WORDS_AFTER_JUMP)
-    // scroll wraca, gdy treść jest już widoczna
+    // scroll returns when the content is already visible
     .call(() => lenis?.start(), [], T + 1.1)
-    // światło płynnie wraca do wędrowania / kursora
+    // the light smoothly returns to the wander/cursor
     .to(stage, { script: 0, duration: 0.9, ease: "sine.inOut" }, T + 1.2)
     .call(finish, [], T + 2.15);
 

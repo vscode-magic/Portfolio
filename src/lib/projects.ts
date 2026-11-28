@@ -2,15 +2,15 @@ import skycastImage from "../assets/projects/skycast.png";
 import portfolioImage from "../assets/projects/portfolio.png";
 
 export type Project = {
-  id: string; // klucz tłumaczeń: projects.items.<id>.summary
+  id: string; // translation key: projects.items.<id>.summary
   name: string;
-  image: string; // zaimportowany plik z src/assets/projects/
+  image: string; // imported file from src/assets/projects/
   stack: string[];
 };
 
-// Kolejny projekt: zaimportuj zrzut u góry, dopisz obiekt i klucz projects.items.<id>.summary
-// w pl.json oraz en.json. Cztery projekty dają pełny układ bento, każde następne cztery
-// powtarzają go niżej.
+// Another project: import the screenshot at the top, add the object and the key projects.items.<id>.summary
+// in pl.json and en.json. Four designs make a complete bento set, each additional four
+// they repeat it lower down.
 export const PROJECTS: Project[] = [
   {
     id: "skycast",

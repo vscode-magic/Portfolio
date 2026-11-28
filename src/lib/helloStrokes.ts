@@ -1,17 +1,17 @@
-// Ręcznie rysowane powitania w stylu Apple: każda kreska to jedna ścieżka środkowa.
-// delay i duration są w sekundach przy prędkości 1; komponent skaluje je do czasu pisania słowa.
+// Hand-drawn Apple-style greetings: each stroke is one center path.
+// delay and duration are in seconds at speed 1; the component scales them to the time the word is written.
 export type HelloStroke = {
   d: string;
   delay: number;
   duration: number;
   ease: "inOut" | "out";
-  accent?: boolean; // żółta kreska akcentu
+  accent?: boolean; // yellow accent line
 };
 
 export type HelloWord = {
   id: string;
   label: string;
-  width: number; // viewBox
+  width: number; // View box
   height: number;
   strokes: HelloStroke[];
 };
@@ -110,6 +110,6 @@ const ENGLISH: HelloWord = {
   ],
 };
 
-// Kolejność powitań: cykl kończy się na "hello" (angielskie powitanie pasuje do obu wersji językowych).
-// Żeby pokazać tylko "hello", zostaw w tablicy samo ENGLISH.
+// Order of greetings: the cycle ends with "hello" (the English greeting fits both language versions).
+// To show only "hello", leave only ENGLISH in the array.
 export const HELLO_SEQUENCE: HelloWord[] = [VIETNAMESE, ENGLISH];

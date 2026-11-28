@@ -2,31 +2,31 @@ import { ScrollTrigger } from "./gsap";
 import { smoothScroll } from "./useSmoothScroll";
 import type { ScrollMemory } from "./intro";
 
-/* =========================================================================
-   scrollMemory.ts: zapamiętana pozycja na stronie
+/* ====================================================================================================
+   scrollMemory.ts: remembered position on the page
 
-   - zwykłe odświeżenie (F5): użytkownik wraca dokładnie w to samo miejsce
-   - Ctrl+F5 / pierwsze wejście / ?intro: pełne intro od góry, pozycja zapomniana
-     (decyduje o tym intro.ts, który wtedy woła forget zamiast restore)
+   -regular refresh (F5): the user returns to exactly the same place
+   -Ctrl+F5 /first input /?intro: full intro from the top, forgotten position
+     (this is decided by intro.ts, which then calls forget instead of restore)
 
-   Pozycja trzyma się w sessionStorage (osobna dla każdej karty, znika po jej
-   zamknięciu, więc nowa karta to zawsze "pierwsze wejście").
+   The item is kept in sessionStorage (separate for each tab, disappears after it
+   closing, so the new tab is always the "first entry").
 
-   Dlaczego nie natywne przywracanie przeglądarki: robi to zanim strona ma pełną
-   wysokość (piny sekcji, odstępy zatrzymań, doładowane fonty i obrazy), więc
-   ląduje w złym miejscu albo na samej górze. Tu czekamy, aż strona urośnie do
-   zapamiętanej wysokości, a potem jeszcze chwilę pilnujemy pozycji, gdy układ
-   się przesuwa.
-   ========================================================================= */
+   Why not native browser restore: it does this before the page is full
+   height (section pins, stop spacing, loaded fonts and images), so
+   lands in the wrong place or at the very top. Here we are waiting for the website to grow to
+   memorized height, and then we keep an eye on the position for a while while the system is in progress
+   is moving.
+   ======================================================================================== */
 
 const KEY = "portfolioScroll";
-const MIN_RESTORE = 8; // px: poniżej tego pozycja to w praktyce góra strony
-const WAIT_MS = 700; // tyle maksymalnie czekamy, aż strona urośnie do zapamiętanej wysokości
-const SETTLE_MS = 3000; // tyle po wejściu pilnujemy pozycji, gdy układ jeszcze się zmienia
+const MIN_RESTORE = 8; // px: the position below this is effectively the top of the page
+const WAIT_MS = 700; // this is the maximum we have to wait until the page grows to the remembered height
+const SETTLE_MS = 3000; // that's how long we keep an eye on our position after entering, while the layout is still changing
 const CHECK_EVERY_MS = 200;
 const SAVE_EVERY_MS = 200;
 
-// Przeglądarka nie może przywracać scrolla sama (robi to za wcześnie), robimy to tutaj
+// The browser cannot restore the scroll itself (it does it too early), we do it here
 if (typeof window !== "undefined" && "scrollRestoration" in history) {
   history.scrollRestoration = "manual";
 }
@@ -51,7 +51,7 @@ function write(y: number) {
   try {
     sessionStorage.setItem(KEY, String(Math.round(y)));
   } catch {
-    /* ignorujemy */
+    /* We ignore */
   }
 }
 
@@ -59,18 +59,18 @@ function clear() {
   try {
     sessionStorage.removeItem(KEY);
   } catch {
-    /* ignorujemy */
+    /* We ignore */
   }
 }
 
-// Animacje z scrub (np. Fade) dochodzą do swojej wartości z opóźnieniem. Bez tego po
-// powrocie w zapamiętane miejsce (i po odświeżeniu układu, np. gdy doładują się fonty)
-// byłoby widać, jak "przewijają się" od starej wartości do bieżącej (efekt speed runu),
-// więc kończymy je od razu.
+// Animations with scrub (e.g. Fade) reach their value with a delay. Without it after
+// returning to a remembered place (and after refreshing the layout, e.g. when fonts are loaded)
+// you would see them "scroll" from the old value to the current one (speed run effect),
+// so we finish them right away.
 const settleScrubs = () =>
   ScrollTrigger.getAll().forEach((st) => {
-    // getTween() zwraca 0 (nie undefined), gdy trigger nie ma wygładzania (scrub: true),
-    // więc samo "?." nie wystarcza
+    // getTween() returns 0 (not undefined) when trigger has no smoothing (scrub: true),
+    // so just "?." is not enough
     const tween = st.getTween?.();
     if (tween && typeof tween.progress === "function") tween.progress(1);
   });
@@ -83,10 +83,10 @@ function scrollNow(y: number) {
   settleScrubs();
 }
 
-/* ---------- zapisywanie ---------- */
+/* ----------saving ---------- */
 
-// Zapis włączamy dopiero po przywróceniu pozycji, inaczej pierwszy event scrolla
-// (na samej górze albo przy chwilowo za niskiej stronie) nadpisałby zapamiętane miejsce.
+// We turn on the recording only after restoring the position, otherwise it is the first scroll event
+// (at the very top or at a page that is temporarily too low) would overwrite the stored place.
 let saving = false;
 let saveTimer = 0;
 
@@ -106,7 +106,7 @@ function startSaving() {
   if (saving) return;
   saving = true;
   window.addEventListener("scroll", scheduleSave, { passive: true });
-  // zapis tuż przed odświeżeniem, zamknięciem albo ukryciem karty
+  // recording just before refreshing, closing or hiding the tab
   window.addEventListener("pagehide", save);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") save();
@@ -114,7 +114,7 @@ function startSaving() {
   save();
 }
 
-/* ---------- odtwarzanie ---------- */
+/* ----------playback ---------- */
 
 async function restore(): Promise<void> {
   const target = read();
@@ -123,7 +123,7 @@ async function restore(): Promise<void> {
     return;
   }
 
-  // 1. czekamy (krótko), aż strona urośnie do zapamiętanej wysokości
+  // 1. wait (briefly) until the page grows to the remembered height
   const reachable = () => maxScroll() >= target - 2;
   const started = performance.now();
   while (!reachable() && performance.now() - started < WAIT_MS) await frame();
@@ -131,8 +131,8 @@ async function restore(): Promise<void> {
   const place = () => scrollNow(Math.min(target, maxScroll()));
   place();
 
-  // 2. do pierwszej interakcji (albo SETTLE_MS) pilnujemy pozycji: fonty, obrazy i
-  //    piny potrafią jeszcze przesunąć układ już po pierwszym ustawieniu
+  // 2. for the first interaction (or SETTLE_MS) we keep an eye on the positions: fonts, images and
+  //    the pins can still move the system after the first setting
   let checkTimer = 0;
   let endTimer = 0;
   const correct = () => {
@@ -153,11 +153,11 @@ async function restore(): Promise<void> {
   );
   window.addEventListener("load", correct, { once: true });
   void document.fonts?.ready.then(correct);
-  // odświeżenie układu w oknie pilnowania też nie może uruchamiać "dobiegania" animacji
+  // Refreshing the layout in the watch window cannot trigger "running" animations either
   ScrollTrigger.addEventListener("refresh", settleScrubs);
 }
 
-// Pełne intro zaczyna od góry, więc stara pozycja jest zapomniana
+// The full intro starts from the top, so the old position is forgotten
 function forget() {
   clear();
   startSaving();

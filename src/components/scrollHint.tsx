@@ -18,7 +18,7 @@ export function ScrollHint() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // światło przesuwa się po linii w pętli
+  // the light moves along the line in a loop
   useGSAP(
     () => {
       const el = bar.current;

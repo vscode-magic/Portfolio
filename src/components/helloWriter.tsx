@@ -8,16 +8,16 @@ import {
   type HelloWord,
 } from "../lib/helloStrokes";
 
-const DRAW = 2.4; // sekundy pisania jednego słowa
-const HOLD = 0.8; // pauza po napisaniu, zanim słowo zniknie
-const ERASE = 0.5; // znikanie słowa
+const DRAW = 2.4; // seconds of writing one word
+const HOLD = 0.8; // pause after writing before the word disappears
+const ERASE = 0.5; // word disappearance
 const EASE = { inOut: "sine.inOut", out: "sine.out" } as const;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 type Prepared = { path: Path2D; length: number };
 const cache = new Map<string, Prepared[]>();
 
-// Ścieżki zamieniamy na Path2D, a ich długości mierzymy raz w ukrytym elemencie SVG
+// We convert the paths to Path2D and measure their lengths once in the hidden SVG element
 function prepare(word: HelloWord): Prepared[] {
   const hit = cache.get(word.id);
   if (hit) return hit;
@@ -36,18 +36,18 @@ function prepare(word: HelloWord): Prepared[] {
 }
 
 type Props = {
-  play: boolean; // sekcja jest aktywna (blisko końca strony)
+  play: boolean; // section is active (close to the end of the page)
   className?: string;
 };
 
 export function HelloWriter({ play, className }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [step, setStep] = useState(0); // numer słowa w bieżącym odtwarzaniu
-  const [settled, setSettled] = useState(false); // słowo docelowe zostało już raz napisane
+  const [step, setStep] = useState(0); // word number in current playback
+  const [settled, setSettled] = useState(false); // the target word has already been written once
   const [wasPlaying, setWasPlaying] = useState(false);
 
-  // po opuszczeniu sekcji zaczynamy cykl od początku
+  // after leaving the section, we start the cycle from the beginning
   if (play !== wasPlaying) {
     setWasPlaying(play);
     if (!play) {
@@ -56,7 +56,7 @@ export function HelloWriter({ play, className }: Props) {
     }
   }
 
-  // tryb ograniczonego ruchu: od razu gotowe słowo docelowe, bez animacji
+  // limited motion mode: target word ready immediately, no animation
   const reduce =
     typeof matchMedia !== "undefined" &&
     matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -80,10 +80,10 @@ export function HelloWriter({ play, className }: Props) {
 
       const prepared = prepare(word);
       const color = getComputedStyle(host).color;
-      // postęp (p) i przezroczystość (o) każdej kreski to zwykłe obiekty, bez DOM-u
+      // the progress (p) and transparency (o) of each stroke are regular objects, without a DOM
       const state = word.strokes.map(() => ({ p: 0, o: 0 }));
 
-      // dopasowanie rozmiaru: wysokość kontenera, ale nie szerzej niż kontener
+      // size adjustment: the height of the container, but not wider than the container
       const fit = () => {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const aspect = word.width / word.height;
@@ -117,7 +117,7 @@ export function HelloWriter({ play, className }: Props) {
           if (p <= 0 || o <= 0) return;
           ctx.globalAlpha = o;
           ctx.strokeStyle = word.strokes[i].accent ? ACCENT_COLOR : color;
-          // częściowa kreska: pierwsze p * długość widoczne, reszta ukryta
+          // partial dash: first p *length visible, rest hidden
           ctx.setLineDash(p >= 1 ? [] : [p * length, length * 2]);
           ctx.stroke(path);
         });
@@ -141,7 +141,7 @@ export function HelloWriter({ play, className }: Props) {
         return () => observer.disconnect();
       }
 
-      // każde słowo skalujemy tak, żeby pisało się dokładnie DRAW sekund
+      // We scale each word so that it is written exactly DRAW seconds
       const total = Math.max(...word.strokes.map((s) => s.delay + s.duration));
       const k = DRAW / total;
 

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
-// Plamka światła na szkle: element .glass / .glass-solid pod kursorem dostaje
-// zmienne --mx i --my (pozycja kursora wewnątrz elementu), po wyjściu wracają poza kadr.
+// Spot of light on glass: the .glass /.glass-solid element under the cursor gets
+// --mx and --my variables (cursor position inside the element), after exiting, they return outside the frame.
 export function useGlassLight() {
   useEffect(() => {
     if (!matchMedia("(pointer: fine)").matches) return;

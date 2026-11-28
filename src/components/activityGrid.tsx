@@ -16,7 +16,7 @@ import { formatMinutes } from "../lib/formatTime";
 import { LanguageRow } from "./languageRow";
 import { MOBILE } from "../lib/device";
 
-// Siatka ukryta przez Fade (opacity bliskie 0) nie może pokazywać dymka
+// A mesh hidden by Fade (opacity close to 0) cannot show a bubble
 function visibleEnough(el: HTMLElement | null): boolean {
   let opacity = 1;
   for (
@@ -89,7 +89,7 @@ export function ActivityGrid({ weeks, byDate, range, weekdays }: Props) {
   useGSAP(
     () => {
       const el = grid.current;
-      // telefon: 370 osobnych animacji kafelków naraz to za dużo; całą siatkę i tak wprowadza Fade
+      // phone: 370 separate tile animations at once is too much; the entire mesh is introduced by Fade anyway
       if (!el || MOBILE) return;
       const cells = Array.from(el.querySelectorAll<HTMLElement>("[data-date]"));
       if (!cells.length) return;
@@ -127,7 +127,7 @@ export function ActivityGrid({ weeks, byDate, range, weekdays }: Props) {
     gsap.set(el, { xPercent: -50, yPercent: -100, opacity: 0, scale: 0.92 });
   }, []);
 
-  // przy przewijaniu dymek znika, bo kafelek pod kursorem się zmienia
+  // when scrolling, the bubble disappears because the tile under the cursor changes
   useEffect(() => {
     const onScroll = () => {
       if (!tipVisible.current) return;
@@ -144,16 +144,16 @@ export function ActivityGrid({ weeks, byDate, range, weekdays }: Props) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Luksusowa animacja zmiany wysokości karty oraz miękkiego wyłaniania się wartości
+  // Luxurious animation of changing card height and soft emergence of values
   useLayoutEffect(() => {
     const container = tip.current;
     const content = contentRef.current;
     if (!container || !content || !tipVisible.current) return;
 
-    // Pobieramy nową naturalną wysokość zawartości okienka
+    // We retrieve the new natural height of the window content
     const targetHeight = content.offsetHeight;
 
-    // Płynne dopasowanie wysokości okienka (height transition z eksponencjalnym wygładzeniem)
+    // Smooth adjustment of window height (height transition with exponential smoothing)
     gsap.to(container, {
       height: targetHeight,
       duration: 0.32,
@@ -161,7 +161,7 @@ export function ActivityGrid({ weeks, byDate, range, weekdays }: Props) {
       overwrite: "auto",
     });
 
-    // Subtelna, elegancka animacja odświeżenia wartości/liczb przy zmianie dnia
+    // A subtle, elegant animation for refreshing values/numbers when changing the day
     gsap.fromTo(
       content,
       { opacity: 0.5, y: 3 },
@@ -196,7 +196,7 @@ export function ActivityGrid({ weeks, byDate, range, weekdays }: Props) {
     const targetY = rect.top - 12;
 
     if (!tipVisible.current) {
-      // Pierwsze pojawienie się w miejscu punktu
+      // First appearance at the point location
       gsap.set(el, { x: targetX, y: targetY });
       tipVisible.current = true;
       gsap.to(el, {
@@ -207,7 +207,7 @@ export function ActivityGrid({ weeks, byDate, range, weekdays }: Props) {
         overwrite: "auto",
       });
     } else {
-      // Płynny, sprężysty ślizg między kafelkami
+      // Smooth, flexible glide between tiles
       gsap.to(el, {
         x: targetX,
         y: targetY,

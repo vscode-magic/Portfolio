@@ -21,18 +21,18 @@ export default function App() {
   useSmoothScroll();
   useGlassLight();
 
-  // wejście na stronę: intro albo powrót na zapamiętane miejsce (lib/intro.ts, lib/scrollMemory.ts)
+  // entering the page: intro or returning to the remembered place (lib/intro.ts, lib/scrollMemory.ts)
   useEffect(() => startEntrance(scrollMemory), []);
 
   return (
     <>
-      {/* telefon: tło rysowane raz, ruch robi CSS (patrz ambientMobile.tsx) */}
+      {/* phone: background drawn once, movement done by CSS (see ambientMobile.tsx) */}
       {MOBILE ? <AmbientMobile /> : <Ambient />}
       <main>
         <Cursor />
         <Hero />
         <About />
-        {/* telefon: zamiast wiru 3D lekkie, przesuwane pasy ikon */}
+        {/* phone: instead of a 3D swirl, light, sliding stripes of icons */}
         {MOBILE ? <TechStack /> : <IconVortex />}
         <CodeTime />
         <Projects />
