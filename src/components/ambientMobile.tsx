@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { gsap } from "../lib/gsap";
 import { stage } from "../lib/intro";
+import { RETURN_EVENT, isReturning } from "../lib/returnToTop";
 
 /* ====================================================================================================
    AmbientMobile: background for your phone.
@@ -140,6 +141,7 @@ export function AmbientMobile() {
   const lampGroup = useRef<HTMLDivElement>(null);
   const beamsGroup = useRef<HTMLDivElement>(null);
   const motesGroup = useRef<HTMLDivElement>(null);
+  const coverEl = useRef<HTMLDivElement>(null);
 
   const glowA = useRef<HTMLCanvasElement>(null);
   const glowB = useRef<HTMLCanvasElement>(null);
@@ -278,13 +280,17 @@ export function AmbientMobile() {
     };
   }, []);
 
-  // ----intro: only group transparency, only while the input lasts ----
+  // ----intro and "return to top": only group transparency, only while one of them lasts ----
   useEffect(() => {
     const apply = () => {
       const glow = glowGroup.current;
       const lamp = lampGroup.current;
       const beams = beamsGroup.current;
       const motes = motesGroup.current;
+      const cover = coverEl.current;
+
+      // "return to top" closes the view window (stage.vignette), at rest it is 0
+      if (cover) cover.style.opacity = String(clamp01(stage.vignette));
 
       if (glow) glow.style.opacity = String(smooth(clamp01(stage.bloom)));
       if (lamp) lamp.style.opacity = String(smooth(clamp01(stage.light)));
@@ -297,14 +303,27 @@ export function AmbientMobile() {
     const finished = () =>
       stage.light >= 0.999 && stage.bloom >= 0.999 && stage.dust >= 0.999;
 
-    apply();
-    if (finished()) return;
+    let on = false;
     const tick = () => {
       apply();
-      if (finished()) gsap.ticker.remove(tick);
+      if (finished() && !isReturning()) {
+        gsap.ticker.remove(tick);
+        on = false;
+      }
     };
-    gsap.ticker.add(tick);
-    return () => gsap.ticker.remove(tick);
+    const start = () => {
+      if (on) return;
+      on = true;
+      gsap.ticker.add(tick);
+    };
+
+    apply();
+    if (!finished()) start();
+    window.addEventListener(RETURN_EVENT, start);
+    return () => {
+      window.removeEventListener(RETURN_EVENT, start);
+      gsap.ticker.remove(tick);
+    };
   }, []);
 
   return (
@@ -366,6 +385,17 @@ export function AmbientMobile() {
         style={{
           background:
             "radial-gradient(ellipse at 50% 42%, transparent 52%, rgb(5 7 12 / 0.5) 100%)",
+        }}
+      />
+
+      {/* curtain for "return to top": closes the view window, invisible at rest */}
+      <div
+        ref={coverEl}
+        className="absolute inset-0"
+        style={{
+          opacity: 0,
+          background:
+            "radial-gradient(ellipse at 50% 42%, transparent 18%, rgb(5 7 12 / 0.96) 100%)",
         }}
       />
     </div>

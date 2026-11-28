@@ -49,6 +49,10 @@ const SKIP_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 
 let running = false;
 
+// ambientMobile listens for this event and follows `stage` for as long as the animation runs
+export const RETURN_EVENT = "returntotop";
+export const isReturning = () => running;
+
 // Content elements that dissolve: everything in <main> except the cursor dot,
 // and a footer (this is where the button is clicked).
 function contentTargets(): HTMLElement[] {
@@ -120,17 +124,18 @@ export function returnToTop(): void {
 
   if (running) return;
 
-  // without movement, at the top or on the phone (there we do not blur entire sections
-  // and we don't do camera rollover): regular, smooth scroll
-  if (reduce || MOBILE || window.scrollY < 4) {
-    if (lenis)
-      lenis.scrollTo(0, { duration: reduce ? 0.8 : MOBILE ? 1.6 : 1.2 });
+  // without movement or when already at the top: regular, smooth scroll
+  if (reduce || window.scrollY < 4) {
+    if (lenis) lenis.scrollTo(0, { duration: reduce ? 0.8 : 1.2 });
     else window.scrollTo({ top: 0 });
     return;
   }
 
   running = true;
   lenis?.stop();
+  // phone: Lenis does not handle touch, so native scrolling is locked for the animation
+  if (MOBILE) document.documentElement.style.overflow = "hidden";
+  window.dispatchEvent(new Event(RETURN_EVENT));
 
   const rest = { ...stage }; // the resting state of the scene, to which we return at the end
   const savedPath = { x: [...INTRO_PATH.x], y: [...INTRO_PATH.y] };
@@ -185,6 +190,7 @@ export function returnToTop(): void {
     replacePath(savedPath);
     Object.assign(stage, rest);
     lenis?.start();
+    if (MOBILE) document.documentElement.style.overflow = "";
     running = false;
   };
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { gsap, ScrollTrigger } from "../lib/gsap";
 import { stage, hooks, INTRO_PLAYS, INTRO_PATH } from "../lib/intro";
-import { MOBILE, fallBackToLite } from "../lib/device";
+import { MOBILE } from "../lib/device";
 
 // Palette:
 const COLORS = {
@@ -590,7 +590,6 @@ export function Ambient() {
     const degrade = () => {
       if (lite) return;
       lite = true;
-      if (fallBackToLite()) return;
       alive = false;
       dustOn = false;
       blendEls.forEach((el) => {
