@@ -17,6 +17,25 @@ type Props = {
 
 const RADIUS = 28;
 
+// strzałka w prawym górnym rogu kafla
+function ArrowIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M7 17 17 7" />
+      <path d="M8 7h9v9" />
+    </svg>
+  );
+}
+
 export function ProjectCard({
   project,
   index,
@@ -29,6 +48,7 @@ export function ProjectCard({
   const { t } = useTranslation();
   const card = useRef<HTMLDivElement>(null); // komórka siatki (wejście ze scrolla)
   const lift = useRef<HTMLDivElement>(null); // kafel + podpis (hover)
+  const tile = useRef<HTMLDivElement>(null); // kafel (pozycja spotlightu)
   const [missing, setMissing] = useState(false);
 
   // wejście: kafel otwiera się jak kadr filmowy, zrzut się osadza, teksty wysuwają się spod maski
@@ -122,7 +142,38 @@ export function ProjectCard({
     });
   }, [focused, dimmed]);
 
+  // spotlight: poświata podąża za kursorem (zmienne CSS, bez re-renderu Reacta)
+  const moveSpotlight = (e: React.PointerEvent) => {
+    if (MOBILE || e.pointerType !== "mouse") return;
+    const el = tile.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    el.style.setProperty("--my", `${e.clientY - r.top}px`);
+  };
+
   const number = String(index + 1).padStart(2, "0");
+  const arrowLabel = t("projects.open", {
+    name: project.name,
+    defaultValue: "Open {{name}}",
+  });
+
+const arrowClass = `grid size-10 place-items-center rounded-full border transition-all duration-500 ${
+  MOBILE ? "" : "backdrop-blur-md"
+} ${
+  focused
+    ? "border-white/60 bg-white/20 text-white"
+    : "border-white/20 bg-ink/50 text-white/80"
+}`;
+const arrowIcon = (
+  <ArrowIcon
+    className={`size-[18px] transition-transform duration-500 ${
+      focused ? "translate-x-0.5 -translate-y-0.5" : ""
+    }`}
+  />
+);
+
+  
 
   return (
     <div
@@ -130,6 +181,7 @@ export function ProjectCard({
       style={style}
       className="relative min-h-0 md:[grid-column:var(--c)] md:[grid-row:var(--r)]"
       onPointerEnter={(e) => e.pointerType === "mouse" && onActivate(index)}
+      onPointerMove={moveSpotlight}
       onPointerLeave={(e) => e.pointerType === "mouse" && onDeactivate()}
     >
       <div
@@ -137,20 +189,25 @@ export function ProjectCard({
         className="flex h-full flex-col"
         style={{ willChange: "transform" }}
       >
-        {/* kafel: rozmyte tło z tego samego zrzutu + zrzut w całości (bez przycinania) */}
+        {/* kafel: rozmyte tło, szklane warstwy, zrzut w całości (bez przycinania) */}
         <div
+          ref={tile}
           data-frame
           className={`relative aspect-[16/10] min-h-0 overflow-hidden border bg-ink transition-colors duration-700 md:aspect-auto md:flex-1 ${
             focused
               ? "border-white/28 border-t-white/50 border-l-white/38"
               : "border-white/10 border-t-white/30 border-l-white/20"
           }`}
-          style={{
-            borderRadius: RADIUS,
-            boxShadow: MOBILE
-              ? "0 14px 30px -18px rgba(2,4,12,0.8)"
-              : "0 28px 70px -34px rgba(2,4,12,0.9)",
-          }}
+          style={
+            {
+              "--mx": "50%",
+              "--my": "50%",
+              borderRadius: RADIUS,
+              boxShadow: MOBILE
+                ? "0 14px 30px -18px rgba(2,4,12,0.8)"
+                : "0 28px 70px -34px rgba(2,4,12,0.9)",
+            } as CSSProperties
+          }
         >
           {/* rozmyte tło z tego samego zrzutu: tylko na komputerze (blur-2xl na każdej karcie
               to na telefonie spory koszt) */}
@@ -165,12 +222,20 @@ export function ProjectCard({
               className="pointer-events-none absolute inset-0 size-full scale-125 object-cover opacity-50 blur-2xl saturate-150"
             />
           )}
-          <div className="absolute inset-0 bg-ink/35" />
+          {/* przyciemnienie: jaśniej u góry, ciemniej u dołu, żeby zrzut „unosił się” nad tłem */}
+          <div className="absolute inset-0 bg-gradient-to-b from-ink/20 via-ink/35 to-ink/70" />
+
+          {/* zapasowa wielka nazwa, gdy zrzut się nie wczyta */}
+          {missing && (
+            <span className="pointer-events-none absolute inset-0 grid place-items-center text-5xl font-semibold tracking-tight text-white/10 md:text-7xl">
+              {project.name}
+            </span>
+          )}
 
           <div
             data-shot
             className={`absolute inset-0 flex items-center justify-center ${
-              MOBILE ? "" : "p-3.5"
+              MOBILE ? "" : "p-3.5 pt-14"
             }`}
           >
             {!missing && (
@@ -192,43 +257,105 @@ export function ProjectCard({
               />
             )}
           </div>
+
+          {/* szklany połysk przy górnej krawędzi */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-white/[0.08] to-transparent" />
+
+          {!MOBILE && (
+            <>
+              {/* spotlight za kursorem */}
+              <div
+                className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
+                  focused ? "opacity-100" : "opacity-0"
+                }`}
+                style={{
+                  background:
+                    "radial-gradient(420px circle at var(--mx) var(--my), rgba(255,255,255,0.16), transparent 60%)",
+                }}
+              />
+              {/* pas światła przejeżdżający przez kafel przy najechaniu */}
+              <div
+                className={`pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/[0.09] to-transparent transition-transform ease-out ${
+                  focused
+                    ? "translate-x-[400%] duration-[1400ms]"
+                    : "translate-x-0 duration-0"
+                }`}
+              />
+            </>
+          )}
+
+          {/* góra kafla: numer po lewej, strzałka po prawej */}
+          <div className="absolute inset-x-4 top-4 flex items-start justify-between">
+            <span
+              className={`rounded-full border border-white/15 px-3 py-1 font-mono text-[11px] tracking-widest text-white/70 ${
+                MOBILE ? "bg-ink/70" : "backdrop-blur-md bg-ink/40"
+              }`}
+            >
+              {number}
+            </span>
+            {project.href ? (
+              <a
+                href={project.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={arrowLabel}
+                data-cursor
+                className={arrowClass}
+              >
+                {arrowIcon}
+              </a>
+            ) : (
+              <span data-cursor className={arrowClass} aria-hidden="true">
+                {arrowIcon}
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* podpis pod kaflem: numer, nazwa, jedno zdanie i stack */}
-        <div className="shrink-0 pt-3.5">
-          <div className="flex items-baseline justify-between gap-4">
-            <div className="overflow-hidden">
+        {/* podpis pod kaflem: nazwa, jedno zdanie i chipy ze stackiem */}
+        <div className="shrink-0 pt-4">
+          <div className="overflow-hidden pb-1">
+            <span
+              data-line
+              className="block text-xl font-medium tracking-tight"
+            >
               <span
-                data-line
-                className={`block text-lg font-medium tracking-tight transition-colors duration-500 ${
-                  focused ? "text-white" : "text-white/90"
+                className={`relative inline-block transition-colors duration-500 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:bg-white/60 after:transition-transform after:duration-700 ${
+                  focused
+                    ? "text-white after:scale-x-100"
+                    : "text-white/90 after:scale-x-0"
                 }`}
               >
-                <span className="mr-3 font-mono text-[11px] text-white/35">
-                  {number}
-                </span>
                 {project.name}
               </span>
-            </div>
-            <div className="hidden overflow-hidden sm:block">
-              <span
-                data-line
-                className={`block font-mono text-[11px] transition-colors duration-500 ${
-                  focused ? "text-white/70" : "text-white/40"
-                }`}
-              >
-                {project.stack.join(" · ")}
-              </span>
-            </div>
+            </span>
           </div>
+
           <div className="overflow-hidden">
             <span
               data-line
-              className={`block text-sm transition-colors duration-500 ${
+              className={`mt-1 block text-sm transition-colors duration-500 ${
                 MOBILE ? "" : "truncate"
               } ${focused ? "text-white/70" : "text-white/45"}`}
             >
               {t(`projects.items.${project.id}.summary`)}
+            </span>
+          </div>
+
+          <div className="overflow-hidden pt-2.5">
+            <span data-line className="flex flex-wrap gap-1.5">
+              {project.stack.map((tech) => (
+                <span
+                  key={tech}
+                  className={`rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] transition-colors duration-500 ${
+                    focused
+                      ? "border-white/30 bg-white/[0.06] text-white/80"
+                      : "border-white/12 text-white/45"
+                  }`}
+                >
+                  {tech}
+                </span>
+              ))}
             </span>
           </div>
         </div>
