@@ -207,3 +207,30 @@ export function buildWeeks(today: string, weeks = 53): (string | null)[][] {
     }),
   );
 }
+
+// ---languages ---
+
+export type LanguageShare = { name: string; minutes: number; share: number };
+
+// minutes per language in the selected range, sorted from the most used
+export function languageTotals(
+  byDate: Map<string, DayEntry>,
+  range: Range,
+): LanguageShare[] {
+  const sums = new Map<string, number>();
+  for (let day = range.from; day <= range.to; day = addDays(day, 1)) {
+    const entry = byDate.get(day);
+    if (!entry) continue;
+    for (const [name, minutes] of Object.entries(entry.languages)) {
+      if (minutes > 0) sums.set(name, (sums.get(name) ?? 0) + minutes);
+    }
+  }
+  const total = [...sums.values()].reduce((a, b) => a + b, 0);
+  return [...sums.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([name, minutes]) => ({
+      name,
+      minutes,
+      share: total ? minutes / total : 0,
+    }));
+}

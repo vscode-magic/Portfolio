@@ -10,11 +10,13 @@ import { useCodeTime } from "../lib/useCodeTime";
 import { MOBILE } from "../lib/device";
 import { useSectionHold } from "../lib/useSectionHold";
 import { formatMinutes } from "../lib/formatTime";
+import { LanguageList } from "../components/languageList";
 import {
   DEFAULT_PRESET,
   PRESETS,
   buildWeeks,
   canStep,
+  languageTotals,
   resolveRange,
   streaks,
   sumRange,
@@ -120,6 +122,10 @@ export function CodeTime() {
   );
   const weeks = useMemo(() => buildWeeks(today), [today]);
   const total = useMemo(() => sumRange(byDate, range), [byDate, range]);
+  const languages = useMemo(
+    () => (MOBILE ? languageTotals(byDate, range) : []),
+    [byDate, range],
+  );
   const { current, largest } = useMemo(
     () => streaks(byDate, today),
     [byDate, today],
@@ -198,7 +204,11 @@ export function CodeTime() {
 
             <BlockHeader
               icon="activity"
-              title={t("activity.activityTitle")}
+              title={
+                MOBILE
+                  ? t("activity.languagesTitle")
+                  : t("activity.activityTitle")
+              }
               caption={t("activity.activityCaption")}
             >
               {status?.active ? (
@@ -238,12 +248,16 @@ export function CodeTime() {
                 </div>
 
                 <div className="relative z-20">
-                  <ActivityGrid
-                    weeks={weeks}
-                    byDate={byDate}
-                    range={range}
-                    weekdays={weekdays}
-                  />
+                  {MOBILE ? (
+                    <LanguageList items={languages} format={formatTime} />
+                  ) : (
+                    <ActivityGrid
+                      weeks={weeks}
+                      byDate={byDate}
+                      range={range}
+                      weekdays={weekdays}
+                    />
+                  )}
                 </div>
 
                 {archive?.since && (
